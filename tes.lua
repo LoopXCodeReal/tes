@@ -1602,7 +1602,7 @@ local function reelCapture(session, targetInfo, difficulty)
         if os.clock() - lastFire >= pullEvery then
             lastFire = os.clock()
             progress = math.min(stopAt, progress + 0.045)
-            taps += 1
+            taps = taps + 1
             pcall(function() R_STEAL.CapturePull:FireServer(session, progress) end)
             rd.taps, rd.progress = taps, progress
             if progress >= stopAt - 0.001 then rd.stopped=true; break end
@@ -1912,7 +1912,7 @@ end
 -- Safe zone HANYA dipakai kalau ada carry sisa dari sesi sebelumnya.
 local consecCatchFails = 0
 local function catchFailed(rootPart, target, reason)
-    consecCatchFails += 1
+    consecCatchFails = consecCatchFails + 1
     genv.LoopXCode_LastCatchFailAt = os.clock()
     genv.LoopXCode_LastCatchFailReason = reason or "unknown"
     if LocalPlayer:GetAttribute("Capturing") == true then cancelCapture(nil) end
@@ -2463,11 +2463,11 @@ local function holdingFarmTurkeys()
     if not char then return 0 end
     local count = 0
     local carried = char:FindFirstChild("CarriedPet")
-    if carried and isFarmTurkey(carried:GetAttribute("PetName")) then count += 1 end
+    if carried and isFarmTurkey(carried:GetAttribute("PetName")) then count = count + 1 end
     for _, container in ipairs({ char, LocalPlayer:FindFirstChildOfClass("Backpack") }) do
         if container then
             for _, tool in ipairs(container:GetChildren()) do
-                if tool:IsA("Tool") and tool:GetAttribute("Turkey") then count += 1 end
+                if tool:IsA("Tool") and tool:GetAttribute("Turkey") then count = count + 1 end
             end
         end
     end
@@ -2601,7 +2601,7 @@ local function farmDeposit()
     FarmCfg.LastPoints = after
     FarmCfg.LastLevel = farmLevel()
     FarmCfg.LastGain = gain
-    if gain > 0 then FarmCfg.Deposits += 1 end
+    if gain > 0 then FarmCfg.Deposits = (FarmCfg.Deposits or 0) + 1 end
     updateFarmCoinText()
     local data = string.format("Event deposit: %d turkeys | Feast +%d | Points %d | Level %d | Coins +%d",
         count, gain, after, FarmCfg.LastLevel, coinGain)
@@ -3263,7 +3263,7 @@ local function blockGameIdleReporter()
         for _, conn in ipairs(getconnections(LocalPlayer.Idled)) do
             if analyticsIdleConnection(conn) then
                 pcall(function() conn:Disconnect() end)
-                removed += 1
+                removed = removed + 1
             end
         end
     end)
@@ -3357,8 +3357,8 @@ genv.LoopXCode_AntiAFKState = function()
     local analytics = 0
     pcall(function()
         for _, conn in ipairs(getconnections(LocalPlayer.Idled)) do
-            idle += 1
-            if analyticsIdleConnection(conn) then analytics += 1 end
+            idle = idle + 1
+            if analyticsIdleConnection(conn) then analytics = analytics + 1 end
         end
     end)
     return {
@@ -3960,7 +3960,7 @@ local function pressTapButton()
     local fired = 0
     for _, conn in ipairs(conns) do
         if conn.Enabled ~= false and pcall(function() conn:Fire() end) then
-            fired += 1
+            fired = fired + 1
         end
     end
     return fired > 0
@@ -4071,7 +4071,7 @@ local function startAdminEventTapListener()
         if pressTapButton() then
             adminTapLastId = id
             adminTapSeenId = nil
-            adminTapCount += 1
+            adminTapCount = (adminTapCount or 0) + 1
             genv.LoopXCode_AdminEventTapCount = adminTapCount
             setStatus("admin event tap", "tap")
             return
@@ -4081,7 +4081,7 @@ local function startAdminEventTapListener()
         if age > 1.0 then
             adminTapLastId = id
             adminTapSeenId = nil
-            adminTapCount += 1
+            adminTapCount = (adminTapCount or 0) + 1
             genv.LoopXCode_AdminEventTapCount = adminTapCount
             hFire(R_TRAIN, id)
             setStatus("admin event tap", "tap")
@@ -4533,15 +4533,15 @@ local function startFly()
             local flatRight = Vector3.new(right.X, 0, right.Z)
             if flatRight.Magnitude > 0.01 then flatRight = flatRight.Unit end
             if UserInputService:IsKeyDown(Enum.KeyCode.W)
-                or UserInputService:IsKeyDown(Enum.KeyCode.Up) then dir += flat end
+                or UserInputService:IsKeyDown(Enum.KeyCode.Up) then dir = dir + flat end
             if UserInputService:IsKeyDown(Enum.KeyCode.S)
                 or UserInputService:IsKeyDown(Enum.KeyCode.Down) then dir -= flat end
             if UserInputService:IsKeyDown(Enum.KeyCode.D)
-                or UserInputService:IsKeyDown(Enum.KeyCode.Right) then dir += flatRight end
+                or UserInputService:IsKeyDown(Enum.KeyCode.Right) then dir = dir + flatRight end
             if UserInputService:IsKeyDown(Enum.KeyCode.A)
                 or UserInputService:IsKeyDown(Enum.KeyCode.Left) then dir -= flatRight end
         end
-        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0, 1, 0) end
         if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
             or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
             or UserInputService:IsKeyDown(Enum.KeyCode.Q) then
@@ -4570,7 +4570,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if not genv.LoopXCode_HardenCfg.JumpInfinity or genv.LoopXCode_HardenCfg.Fly then return end
     local hum = currentHumanoid()
     if not hum then return end
-    jumpLevel += 1
+    jumpLevel = (jumpLevel or 0) + 1
     pcall(function()
         hum.JumpPower = math.min(50 + jumpLevel * 30, 900)
         hum.JumpHeight = math.min(7.2 + jumpLevel * 4, 120)
@@ -4731,7 +4731,7 @@ end
                 closed = true
             end
         end)
-        if closed then P.closed += 1 end
+        if closed then P.closed = (P.closed or 0) + 1 end
         return closed
     end
 
@@ -4929,8 +4929,6 @@ genv.LoopXCode_SaveConfig = function(name)
     pcall(genv.LoopXCode_HardenSave)
     return ok
 end
-genv.LoopXCode_SaveConfig = saveNamedConfig
-
 local function setHandleValue(handle, value)
     setUIValue(handle, value)
 end
@@ -5141,22 +5139,30 @@ local function buildWindUI()
     -- belakang layar supaya overlay nggak pernah terasa nge-stuck.
     closeLoadingOverlay()
 
-    local UIWindow = lib:CreateWindow({
-        Title = "LoopXCode",
-        Icon = "crosshair",
-        Author = "Welcome to my script enjoy for feature!",
-        Size = UDim2.fromOffset(540, 480),
-        MinSize = Vector2.new(540, 480),
-        MaxSize = Vector2.new(700, 760),
-        ToggleKey = Enum.KeyCode.RightShift,
-        Transparent = true,
-        Theme = "Dark",
-        ShadowTransparency = 1,
-        Resizable = true,
-        SideBarWidth = 170,
-        HideSearchBar = true,
-        ScrollBarEnabled = false
-    })
+    local okWin, UIWindowOrErr = pcall(function()
+        return lib:CreateWindow({
+            Title = "LoopXCode",
+            Icon = "crosshair",
+            Author = "Welcome to my script enjoy for feature!",
+            Size = UDim2.fromOffset(540, 480),
+            MinSize = Vector2.new(540, 480),
+            MaxSize = Vector2.new(700, 760),
+            ToggleKey = Enum.KeyCode.RightShift,
+            Transparent = true,
+            Theme = "Dark",
+            ShadowTransparency = 1,
+            Resizable = true,
+            SideBarWidth = 170,
+            HideSearchBar = true,
+            ScrollBarEnabled = false
+        })
+    end)
+    if not okWin or type(UIWindowOrErr) ~= "table" then
+        warn("[LXC] CreateWindow failed:", tostring(okWin), tostring(UIWindowOrErr))
+        return
+    end
+    local UIWindow = UIWindowOrErr
+    warn("[LXC] CreateWindow ok")
 
     -- Latar kotak bawaan theme dimatikan. Radius dalam sengaja 0: yang boleh
     -- bulat cuma window + wallpaper; baris/tombol/dropdown kotak biar rapi.
@@ -5983,7 +5989,7 @@ local function buildWindUI()
     task.spawn(function()
         local frames, last = 0, os.clock()
         while StatsParagraph do
-            frames += 1
+            frames = frames + 1
             if os.clock() - last >= 0.5 then
                 local fps = math.floor(frames / (os.clock() - last))
                 frames, last = 0, os.clock()
@@ -6328,7 +6334,7 @@ local function buildWindUI()
                         end
                     })
                     if stealBtn then finderParagraphs[#finderParagraphs + 1] = stealBtn end
-                    shown += 1
+                    shown = shown + 1
                 end
             end
         end
@@ -6631,7 +6637,7 @@ local function buildWindUI()
     task.spawn(function()
         local frames, last = 0, os.clock()
         while FloatStatus and FloatStatus.Parent and genv.LoopXCode_HardenAlive() do
-            frames += 1
+            frames = frames + 1
             if os.clock() - last >= 0.5 then
                 local fps = math.floor(frames / (os.clock() - last))
                 frames, last = 0, os.clock()
@@ -6671,7 +6677,10 @@ local function buildWindUI()
     end)
     if not okTail then genv.LoopXCode_TailError = tostring(tailErr) end
 end
-buildWindUI()
+local okBW, errBW = xpcall(buildWindUI, debug.traceback)
+genv.LoopXCode_BuildWindUI_OK = okBW
+genv.LoopXCode_BuildWindUI_Err = errBW
+if not okBW then warn("[LXC] buildWindUI ERR:", tostring(errBW)) end
 
 -- =====================================================================
 -- 7. RADIUS PASS — paling luar saja
