@@ -5094,13 +5094,12 @@ local function buildWindUI()
         end
     end
 
-    local okLib, lib
+    local okLib, lib, libErr
     do
         -- WindUI memanggil cloneref/clonereference pada Instance. Di executor
         -- dengan thread identity biasa itu bisa melempar "lacking capability
         -- Plugin", dan versi terbaru juga kadang mengirim nil. Karena WindUI
         -- cuma butuh referensi Instance yang sama, kembalikan saja argumennya.
-        --Override hanya saat load, lalu pulihkan setelah selesai.
         local function safeCloneref(value)
             return value
         end
@@ -5111,18 +5110,49 @@ local function buildWindUI()
             cloneref = safeCloneref
             clonereference = safeCloneref
         end)
-        okLib, lib = pcall(function()
-            local src = winduiSource
-            if type(src) ~= "string" or src == "" then
-                src = genv.LoopXCode_WindUISrc
+
+        local urls = {
+            WINDUI_URL,
+            "https://raw.githubusercontent.com/Footagesus/WindUI/main/main.lua",
+            "https://raw.githubusercontent.com/Footagesus/WindUI/main/WindUI.lua",
+        }
+        local sources, errs = {}, {}
+        local function addSource(src, tag)
+            if type(src) == "string" and #src > 100 then
+                sources[#sources + 1] = { src = src, tag = tag }
+                return true
             end
-            if type(src) ~= "string" or src == "" then
-                src = game:HttpGet(WINDUI_URL, true)
+            errs[#errs + 1] = tag .. ": empty/non-string (" .. tostring(src) .. ")"
+            return false
+        end
+        addSource(winduiSource, "prefetch")
+        addSource(genv.LoopXCode_WindUISrc, "genv")
+        for _, url in ipairs(urls) do
+            local okGet, src = pcall(function() return game:HttpGet(url) end)
+            if addSource(src, url) then
+                winduiSource = src
+                genv.LoopXCode_WindUISrc = src
+                break
             end
-            local result = loadstring(src)()
-            if type(result) == "table" then genv.LoopXCode_WindUISrc = src end
-            return result
-        end)
+            errs[#errs + 1] = url .. " fetch err: " .. tostring(src)
+        end
+
+        for _, candidate in ipairs(sources) do
+            local okFn, fnOrErr = pcall(function() return loadstring(candidate.src) end)
+            if not okFn or type(fnOrErr) ~= "function" then
+                errs[#errs + 1] = candidate.tag .. " compile: " .. tostring(fnOrErr)
+            else
+                local okCall, result = pcall(function() return fnOrErr() end)
+                if okCall and type(result) == "table" and type(result.CreateWindow) == "function" then
+                    okLib, lib = true, result
+                    genv.LoopXCode_WindUISrc = candidate.src
+                    break
+                end
+                errs[#errs + 1] = candidate.tag .. " call: " .. tostring(result)
+            end
+        end
+        if not okLib then libErr = table.concat(errs, " | ") end
+
         if okSet then
             pcall(function()
                 cloneref = oldCloneref
@@ -5132,9 +5162,11 @@ local function buildWindUI()
     end
 
     if not (okLib and type(lib) == "table" and type(lib.CreateWindow) == "function") then
+        warn("[LXC] WindUI load failed:", tostring(libErr))
         closeLoadingOverlay()
         return
     end
+    warn("[LXC] WindUI loaded, creating window")
     -- Library sudah siap: loading selesai di sini. Tab berikutnya dibangun di
     -- belakang layar supaya overlay nggak pernah terasa nge-stuck.
     closeLoadingOverlay()
@@ -6681,6 +6713,7 @@ local okBW, errBW = xpcall(buildWindUI, debug.traceback)
 genv.LoopXCode_BuildWindUI_OK = okBW
 genv.LoopXCode_BuildWindUI_Err = errBW
 if not okBW then warn("[LXC] buildWindUI ERR:", tostring(errBW)) end
+warn("[LXC] buildWindUI done ok=", tostring(okBW), " window=", tostring(genv.LoopXCode_UIWindow ~= nil))
 
 -- =====================================================================
 -- 7. RADIUS PASS — paling luar saja
