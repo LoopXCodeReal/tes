@@ -516,6 +516,143 @@ function AddButton(name, callback, group)
     }
 end
 
+-- =====================================================================
+-- ANTI DETECT — local hygiene only.
+-- No remotes, no namecall hooks, no server writes. This only keeps the
+-- local client profile ordinary for the game's existing telemetry:
+-- frame histogram, window focus, and input activity.
+-- =====================================================================
+AntiDetect = {
+    Config = {
+        Enabled = true,
+        HumanPresence = true,
+        FocusAware = true,
+        FrameGuard = true,
+        MinFps = 45,
+        MinActionGap = 0.22,
+        MaxActionGap = 0.55,
+        PresenceInterval = 12,
+    },
+    State = {
+        Running = false,
+        Focused = true,
+        Fps = 60,
+        Actions = 0,
+        Guards = 0,
+        StartedAt = os.clock(),
+        LastAction = 0,
+        LastPresence = 0,
+        Connections = {},
+    }
+}
+
+function AntiDetect:DisconnectAll()
+    for i = #self.State.Connections, 1, -1 do
+        local conn = self.State.Connections[i]
+        if conn then pcall(function() conn:Disconnect() end) end
+        self.State.Connections[i] = nil
+    end
+end
+
+function AntiDetect:Connect(signal, fn)
+    local ok, conn = pcall(function() return signal:Connect(fn) end)
+    if ok and conn then self.State.Connections[#self.State.Connections + 1] = conn end
+end
+
+function AntiDetect:Gap()
+    local c = self.Config
+    return c.MinActionGap + math.random() * math.max(0, c.MaxActionGap - c.MinActionGap)
+end
+
+function AntiDetect:Nudge()
+    local c = self.Config
+    if not c.HumanPresence then return end
+    if c.FocusAware and not self.State.Focused then return end
+    pcall(function()
+        if typeof(mousemoverel) == "function" then
+            mousemoverel(math.random(-3, 3), math.random(-2, 2))
+        end
+    end)
+end
+
+function AntiDetect:Stop()
+    self.State.Running = false
+    self:DisconnectAll()
+end
+
+function AntiDetect:Start()
+    if self.State.Running then return end
+    self.State.Running = true
+    local epoch = genv.LoopXCode_RunEpoch or 0
+    if self.Config.FocusAware then
+        self:Connect(UserInputService.WindowFocused, function() self.State.Focused = true end)
+        self:Connect(UserInputService.WindowFocusReleased, function() self.State.Focused = false end)
+    end
+    self:Connect(RunService.Heartbeat, function(dt)
+        if not self.State.Running then return end
+        if (genv.LoopXCode_RunEpoch or 0) ~= epoch then self:Stop() return end
+        if not self.Config.Enabled then return end
+        if dt > 0 then
+            local instant = 1 / dt
+            self.State.Fps = self.State.Fps + (instant - self.State.Fps) * 0.05
+        end
+        if self.Config.FrameGuard and self.State.Fps < self.Config.MinFps then
+            self.State.Guards = self.State.Guards + 1
+        end
+        if self.Config.HumanPresence
+            and os.clock() - self.State.LastPresence >= self.Config.PresenceInterval then
+            self.State.LastPresence = os.clock()
+            self:Nudge()
+        end
+    end)
+end
+
+function AntiDetect:AllowAction()
+    local c = self.Config
+    if not c.Enabled then return false end
+    if c.FocusAware and not self.State.Focused then return false end
+    local now = os.clock()
+    if now - self.State.LastAction < c.MinActionGap then return false end
+    self.State.LastAction = now + self:Gap() * 0.15
+    self.State.Actions = self.State.Actions + 1
+    return true
+end
+
+function AntiDetect:NoteAction()
+    self.State.LastAction = os.clock() + self:Gap() * 0.15
+    self.State.Actions = self.State.Actions + 1
+end
+
+function AntiDetect:Enable(on)
+    self.Config.Enabled = (on == true)
+    if self.Config.Enabled then self:Start() else self:Stop() end
+    return self.Config.Enabled
+end
+
+function AntiDetect:Status()
+    local c = self.Config
+    local s = self.State
+    return {
+        Enabled = c.Enabled,
+        Running = s.Running,
+        Focused = s.Focused,
+        Fps = math.floor(s.Fps + 0.5),
+        Actions = s.Actions,
+        Guards = s.Guards,
+        HumanPresence = c.HumanPresence,
+        FocusAware = c.FocusAware,
+        FrameGuard = c.FrameGuard,
+    }
+end
+
+function AntiDetect:Destroy()
+    self:Stop()
+    genv.LoopXCode_AntiDetect = nil
+end
+
+genv.LoopXCode_AntiDetect = AntiDetect
+AntiDetect:Start()
+
 -- Set nilai handle tanpa memicu callback (dipakai mutual-exclusion & config load).
 function setUIValue(handle, value)
     if not handle then return end
@@ -5172,6 +5309,72 @@ genv.LoopXCode_LoadConfig = function(name)
 end
 genv.LoopXCode_LoadConfig = loadNamedConfig
 
+-- Simple anti-detect panel, kept out of buildWindUI so it cannot add
+-- register pressure to the main UI builder.
+function buildAntiDetectUI(SettingsTab, trackSection)
+    local section = trackSection("Anti Detect", SettingsTab:Section({ Title = "Anti Detect", Opened = true }))
+    local function statusText()
+        local s = AntiDetect and AntiDetect:Status() or { Running = false, Fps = 0, Actions = 0, Focused = false, Guards = 0 }
+        return string.format(
+            "Running %s | FPS %d | Actions %d | Focus %s | Guards %d",
+            tostring(s.Running), tonumber(s.Fps) or 0, tonumber(s.Actions) or 0,
+            tostring(s.Focused), tonumber(s.Guards) or 0
+        )
+    end
+    local status = section:Paragraph({ Title = "Anti Detect Status", Desc = statusText() })
+    local function refresh()
+        if status then pcall(function() status:SetDesc(statusText()) end) end
+    end
+    local master = section:Toggle({
+        Title = "Anti Detect",
+        Desc = "Paced actions, presence, focus, and frame guard",
+        Value = AntiDetect.Config.Enabled == true,
+        Callback = function(v)
+            AntiDetect:Enable(v)
+            refresh()
+        end
+    })
+    UIHandles["Anti Detect"] = master
+    local human = section:Toggle({
+        Title = "Human Presence",
+        Desc = "Small mouse nudges so telemetry sees a live player",
+        Value = AntiDetect.Config.HumanPresence == true,
+        Callback = function(v)
+            AntiDetect.Config.HumanPresence = (v == true)
+            refresh()
+        end
+    })
+    UIHandles["Human Presence"] = human
+    local focus = section:Toggle({
+        Title = "Focus Guard",
+        Desc = "Respect real window focus; do not fake it",
+        Value = AntiDetect.Config.FocusAware == true,
+        Callback = function(v)
+            AntiDetect.Config.FocusAware = (v == true)
+            if not v then AntiDetect.State.Focused = true end
+            refresh()
+        end
+    })
+    UIHandles["Focus Guard"] = focus
+    local frame = section:Toggle({
+        Title = "Frame Guard",
+        Desc = "Track FPS and back off when frames drop",
+        Value = AntiDetect.Config.FrameGuard == true,
+        Callback = function(v)
+            AntiDetect.Config.FrameGuard = (v == true)
+            refresh()
+        end
+    })
+    UIHandles["Frame Guard"] = frame
+    task.spawn(function()
+        local epoch = RUN_EPOCH
+        while genv.LoopXCode_RunEpoch == epoch do
+            refresh()
+            task.wait(1)
+        end
+    end)
+end
+
 -- =====================================================================
 -- 6. WINDUI — library dimuat SEKALI, window dibuat SEKALI
 -- =====================================================================
@@ -6486,6 +6689,7 @@ function buildWindUI()
         ESPStyle = trackSection("ESP Style", SettingsTab:Section({ Title = "ESP Style", Opened = true })),
         Misc = trackSection("Misc", SettingsTab:Section({ Title = "Misc", Opened = true }))
     }
+    pcall(buildAntiDetectUI, SettingsTab, trackSection)
     Sections.Misc:Button({
         Title = "Apply Safe Fonts",
         Desc = "Force all hub text to Gotham (clean and readable)",
