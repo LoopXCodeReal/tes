@@ -130,11 +130,11 @@ LANG_TEXT = {
     ["HUD Text Size"] = "Ukuran Teks HUD", ["HUD Gap"] = "Jarak HUD",
     ["HUD Shadow"] = "Bayangan HUD", ["HUD Shadow Offset"] = "Offset Bayangan HUD",
     ["HUD Font"] = "Font HUD", ["Logo Font"] = "Font Logo",
-    ["Auto Steal"] = "Curian Otomatis", ["Steal Reel"] = "Mode Reel",
+    ["Auto Catch"] = "Tangkap Otomatis", ["Catch Reel"] = "Mode Reel",
     ["Catch Rarity (tier)"] = "Rarity Tangkap (tier)", ["Catch Zone"] = "Zona Tangkap",
     ["Min Income"] = "Income Minimum", ["Auto Equip Best Speed"] = "Auto Equip Kecepatan Terbaik",
     ["Auto Equip Best Pen"] = "Auto Equip Pen Terbaik",
-    ["Walk Speed"] = "Kecepatan Jalan", ["Walk speed used by Auto Steal in studs/sec (16-50000)"] = "Kecepatan jalan Auto Steal dalam studs/detik (16-50000)",
+    ["Walk Speed"] = "Kecepatan Jalan", ["Walk speed used by Auto Catch in studs/sec (16-50000)"] = "Kecepatan jalan Auto Catch dalam studs/detik (16-50000)",
     ["Speed Boost"] = "Tambah Kecepatan", ["Boost on-foot and mounted movement to this speed (16-50000)"] = "Percepat jalan kaki dan naik pet sampai kecepatan ini (16-50000)",
     ["Find Pet"] = "Cari Pet", ["Biome / Map"] = "Biome / Map",
     ["Refresh Finder"] = "Segarkan Pencari", ["Apply Safe Fonts"] = "Terapkan Font Aman",
@@ -2760,7 +2760,7 @@ function applyAutoFarm(v)
     if v then
         if StealCfg.Enabled then
             pcall(function() genv.LoopXCode_ApplyAutoSteal(false) end)
-            setUIValue(UIHandles["Auto Steal"], false)
+            setUIValue(UIHandles["Auto Catch"], false)
         end
         if genv.LoopXCode_HardenCfg.AutoTreadmill then
             pcall(function() genv.LoopXCode_HardenToggle("AutoTreadmill", false) end)
@@ -4495,7 +4495,7 @@ genv.LoopXCode_HardenToggle = function(key, v)
             end
             if StealCfg.Enabled then
                 applyAutoSteal(false)
-                setUIValue(UIHandles["Auto Steal"], false)
+                setUIValue(UIHandles["Auto Catch"], false)
             end
             if genv.LoopXCode_AutoEquipBeforeAdminEvent == nil then
                 genv.LoopXCode_AutoEquipBeforeAdminEvent = (genv.LoopXCode_AutoEquipV2 == true)
@@ -5134,8 +5134,8 @@ genv.LoopXCode_LoadConfig = function(name)
         LangCfg.Language = (tostring(data.LangCfg.Language) == "Indonesia") and "Indonesia" or "English"
         setHandleValue(UIHandles["Language"], LangCfg.Language)
     end
-    setHandleValue(UIHandles["Auto Steal"], StealCfg.Enabled)
-    setHandleValue(UIHandles["Steal Reel"], StealCfg.ReelMode)
+    setHandleValue(UIHandles["Auto Catch"], StealCfg.Enabled)
+    setHandleValue(UIHandles["Catch Reel"], StealCfg.ReelMode)
     setHandleValue(UIHandles["Catch Rarity (tier)"], StealCfg.Rarity)
     setHandleValue(UIHandles["Catch Zone"], StealCfg.Zone)
     setHandleValue(UIHandles["Min Income"], StealCfg.CustomIncome)
@@ -6212,21 +6212,21 @@ function buildWindUI()
     UIHandles["Logo Font"] = logoFontDropdown
 
     local CaptureSection = trackSection("Capture", Tab:Section({ Title = "Capture", Opened = true }))
-    local autoStealToggle = CaptureSection:Toggle({
-        Title = "Auto Steal",
+    local autoCatchToggle = CaptureSection:Toggle({
+        Title = "Auto Catch",
         Desc = "Approach, lasso, reel, and secure the pet",
         Value = StealCfg.Enabled,
         Callback = applyAutoSteal
     })
-    UIHandles["Auto Steal"] = autoStealToggle
+    UIHandles["Auto Catch"] = autoCatchToggle
 
-    local stealReelDropdown = CaptureSection:Dropdown({
-        Title = "Steal Reel",
+    local catchReelDropdown = CaptureSection:Dropdown({
+        Title = "Catch Reel",
         Values = { "Safe", "Fast" },
         Value = StealCfg.ReelMode,
         Callback = function(v) StealCfg.ReelMode = v end
     })
-    UIHandles["Steal Reel"] = stealReelDropdown
+    UIHandles["Catch Reel"] = catchReelDropdown
     local rarityValues = { "Any" }
     for _, r in ipairs(ALL_RARITIES) do rarityValues[#rarityValues + 1] = r end
     local rarityDropdown = CaptureSection:Dropdown({
