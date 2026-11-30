@@ -14,29 +14,29 @@
 ]]
 
 getgenv().LXC_START_MARKER = os.clock()
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local Stats = game:GetService("Stats")
-local CoreGui = game:GetService("CoreGui")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local HttpService = game:GetService("HttpService")
-local Workspace = game:GetService("Workspace")
-local CollectionService = game:GetService("CollectionService")
+Players = game:GetService("Players")
+RunService = game:GetService("RunService")
+UserInputService = game:GetService("UserInputService")
+TweenService = game:GetService("TweenService")
+Stats = game:GetService("Stats")
+CoreGui = game:GetService("CoreGui")
+ReplicatedStorage = game:GetService("ReplicatedStorage")
+HttpService = game:GetService("HttpService")
+Workspace = game:GetService("Workspace")
+CollectionService = game:GetService("CollectionService")
 
-local LocalPlayer = Players.LocalPlayer
-local USE_EXTERNAL_UI = true
-local genv = (type(getgenv) == "function") and getgenv() or _G
+LocalPlayer = Players.LocalPlayer
+USE_EXTERNAL_UI = true
+genv = (type(getgenv) == "function") and getgenv() or _G
 -- execute-file tidak memberi STATE, jadi pakai epoch sendiri supaya loop dari
 -- run lama berhenti saat file dijalankan ulang.
 genv.LoopXCode_RunEpoch = (tonumber(genv.LoopXCode_RunEpoch) or 0) + 1
-local RUN_EPOCH = genv.LoopXCode_RunEpoch
+RUN_EPOCH = genv.LoopXCode_RunEpoch
 
 -- First run: semua toggle mulai OFF. Config yang tersimpan tetap bisa
 -- menghidupkan lagi lewat Load Config (setHandleValue menimpa toggle UI).
-local FIRST_RUN_OFF = true
-local function defaultToggle(state, alwaysOn)
+FIRST_RUN_OFF = true
+function defaultToggle(state, alwaysOn)
     -- Anti Ban / Anti AFK / Anti Ragdoll adalah perlindungan dasar: tetap ON
     -- walaupun FIRST_RUN_OFF menyuruh fitur lain mulai dari OFF.
     if alwaysOn then return true end
@@ -45,7 +45,7 @@ local function defaultToggle(state, alwaysOn)
 end
 
 -- Shadow disimpan sebagai persen (0-100). Nilai lama 0-1 tetap diterima.
-local function shadowAmount(value, fallback)
+function shadowAmount(value, fallback)
     local n = tonumber(value)
     if not n then n = tonumber(fallback) or 0 end
     if n > 1 then n = n / 100 end
@@ -57,7 +57,7 @@ genv.LoopXCode_ShadowAmount = shadowAmount
 -- FONT — pakai keluarga Gotham yang bersih dan enak dibaca.
 -- Display buat logo, Bold/SemiBold buat judul & ESP, Regular buat teks hub.
 -- =====================================================================
-local function safeFont(primary: Enum.Font, fallback: Enum.Font): Font
+function safeFont(primary: Enum.Font, fallback: Enum.Font): Font
     local ok, result = pcall(function()
         return Font.fromEnum(primary)
     end)
@@ -65,7 +65,7 @@ local function safeFont(primary: Enum.Font, fallback: Enum.Font): Font
     return Font.fromEnum(fallback)
 end
 
-local SafeFonts = {
+SafeFonts = {
     Logo = safeFont(Enum.Font.FredokaOne, Enum.Font.GothamBlack),
     Display = safeFont(Enum.Font.GothamBlack, Enum.Font.GothamBold),
     Bold = safeFont(Enum.Font.GothamBold, Enum.Font.Gotham),
@@ -77,25 +77,25 @@ local SafeFonts = {
 }
 genv.LoopXCode_Fonts = SafeFonts
 
-local FONT_CHOICES = { "Logo", "Display", "Bold", "SemiBold", "Regular", "Mono" }
-local function fontFaceByName(name)
+FONT_CHOICES = { "Logo", "Display", "Bold", "SemiBold", "Regular", "Mono" }
+function fontFaceByName(name)
     return SafeFonts[tostring(name or "Regular")] or SafeFonts.Regular
 end
 
 -- =====================================================================
 -- BAHASA — default English. Kunci = teks English persis yang dipakai UI.
 -- =====================================================================
-local LangCfg = { Language = "English" }
+LangCfg = { Language = "English" }
 genv.LoopXCode_LangCfg = LangCfg
 
 -- Config bernama: satu slot default, bisa disimpan/dimuat ulang kapan saja.
-local ConfigCfg = { Name = "default" }
+ConfigCfg = { Name = "default" }
 genv.LoopXCode_ConfigCfg = ConfigCfg
-local UIHandles = {}
+UIHandles = {}
 genv.LoopXCode_UIHandles = UIHandles
-local CONFIG_BANK_ATTR = "LoopXCodeConfigBank"
+CONFIG_BANK_ATTR = "LoopXCodeConfigBank"
 
-local function jsonSafe(value)
+function jsonSafe(value)
     if type(value) == "number" then
         if value ~= value or value == math.huge or value == -math.huge then return "any" end
         return value
@@ -116,7 +116,7 @@ local function jsonSafe(value)
     return value
 end
 
-local LANG_TEXT = {
+LANG_TEXT = {
     ["Welcome to my script enjoy for feature!"] = "Selamat datang di script saya, nikmati fiturnya!",
 
     ["Controls"] = "Kontrol", ["Target"] = "Target", ["Current Target"] = "Target Saat Ini",
@@ -200,18 +200,18 @@ local LANG_TEXT = {
 }
 genv.LoopXCode_LangText = LANG_TEXT
 
-local function translateKey(key, lang)
+function translateKey(key, lang)
     key = tostring(key or "")
     if lang == "Indonesia" then return LANG_TEXT[key] or key end
     return key
 end
 
-local function tr(key)
+function tr(key)
     return translateKey(key, LangCfg.Language)
 end
 genv.LoopXCode_Translate = tr
 
-local function applyFont(instance: GuiObject, fontFace: Font, textSize: number?)
+function applyFont(instance: GuiObject, fontFace: Font, textSize: number?)
     if instance:IsA("TextLabel") or instance:IsA("TextButton") or instance:IsA("TextBox") then
         instance.FontFace = fontFace
         if textSize then instance.TextSize = textSize end
@@ -221,7 +221,7 @@ genv.LoopXCode_ApplyFont = applyFont
 
 -- Apply font ke seluruh teks hub (icon glyph satu karakter dilewati supaya
 -- font icon WindUI nggak rusak).
-local function applyFontTree(root)
+function applyFontTree(root)
     if not root then return end
     for _, o in ipairs(root:GetDescendants()) do
         if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
@@ -241,14 +241,14 @@ genv.LoopXCode_ApplyFontTree = applyFontTree
 
 -- live-reload: loop lama nggak bisa dihentikan kalau cuma pakai flag bersama.
 -- Instance baru pakai flag V2; flag lama dipaksa false supaya instance lama diam.
-local alive = (type(STATE) == "table" and type(STATE.alive) == "function")
+alive = (type(STATE) == "table" and type(STATE.alive) == "function")
     and function() return STATE.alive() and genv.LoopXCode_RunEpoch == RUN_EPOCH end
     or function() return genv.LoopXCode_RunEpoch == RUN_EPOCH end
 genv.LoopXCode_AutoEquipSpeed = false
 genv.LoopXCode_AutoEquipV2 = false
 
 -- Safe GUI Parent (executor gethui / CoreGui / PlayerGui)
-local function GetSafeGuiParent()
+function GetSafeGuiParent()
     local ok, res = pcall(function()
         return gethui and gethui() or CoreGui
     end)
@@ -256,18 +256,18 @@ local function GetSafeGuiParent()
     return LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local ParentGui = GetSafeGuiParent()
+ParentGui = GetSafeGuiParent()
 
 -- Sisa build lama yang memakai UI manual dibersihkan. Setelah round change,
 -- gethui() bisa berpindah (CoreGui -> PlayerGui), jadi sapu semua root yang
 -- mungkin dipakai run sebelumnya supaya nggak ada logo/loading dobel.
-local cleanupRoots = { ParentGui }
+cleanupRoots = { ParentGui }
 pcall(function() if CoreGui and CoreGui ~= ParentGui then table.insert(cleanupRoots, CoreGui) end end)
 pcall(function()
     local pg = LocalPlayer:FindFirstChild("PlayerGui")
     if pg and pg ~= ParentGui then table.insert(cleanupRoots, pg) end
 end)
-local seenCleanupRoot = {}
+seenCleanupRoot = {}
 for _, root in ipairs(cleanupRoots) do
     if root and not seenCleanupRoot[root] then
         seenCleanupRoot[root] = true
@@ -298,7 +298,7 @@ end)
 -- =====================================================================
 -- HELPERS
 -- =====================================================================
-local function AddStroke(obj, thickness, color, transparency)
+function AddStroke(obj, thickness, color, transparency)
     local s = Instance.new("UIStroke")
     s.Thickness = thickness or 1.5
     s.Color = color or Color3.fromRGB(39, 39, 42)
@@ -308,7 +308,7 @@ local function AddStroke(obj, thickness, color, transparency)
     return s
 end
 
-local function AddTextStroke(txt, thickness)
+function AddTextStroke(txt, thickness)
     local s = Instance.new("UIStroke")
     s.Thickness = thickness or 1.4
     s.Color = Color3.fromRGB(0, 0, 0)
@@ -317,7 +317,7 @@ local function AddTextStroke(txt, thickness)
     return s
 end
 
-local function OnCleanup(fn)
+function OnCleanup(fn)
     if type(STATE) == "table" and type(STATE.onCleanup) == "function" then
         STATE.onCleanup(fn)
     end
@@ -325,7 +325,7 @@ end
 
 -- Loading screen muncul SEKETIKA script dieksekusi, sebelum require modul game
 -- dan download WindUI. Ditutup setelah hub selesai dibangun; tidak pakai notifikasi.
-local LoadingGui = Instance.new("ScreenGui")
+LoadingGui = Instance.new("ScreenGui")
 LoadingGui.Name = "LXC_LoadingGui"
 LoadingGui.ResetOnSpawn = false
 LoadingGui.IgnoreGuiInset = true
@@ -333,14 +333,14 @@ LoadingGui.DisplayOrder = 200
 LoadingGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 LoadingGui.Parent = ParentGui
 
-local LoadingDim = Instance.new("Frame")
+LoadingDim = Instance.new("Frame")
 LoadingDim.Size = UDim2.fromScale(1, 1)
 LoadingDim.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
 LoadingDim.BackgroundTransparency = 0.08
 LoadingDim.BorderSizePixel = 0
 LoadingDim.Parent = LoadingGui
 
-local LoadingCard = Instance.new("Frame")
+LoadingCard = Instance.new("Frame")
 LoadingCard.Size = UDim2.fromOffset(240, 96)
 LoadingCard.Position = UDim2.fromScale(0.5, 0.5)
 LoadingCard.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -350,7 +350,7 @@ LoadingCard.Parent = LoadingDim
 Instance.new("UICorner", LoadingCard).CornerRadius = UDim.new(0, 16)
 AddStroke(LoadingCard, 1.5, Color3.fromRGB(58, 58, 68), 0)
 
-local LoadingTitle = Instance.new("TextLabel")
+LoadingTitle = Instance.new("TextLabel")
 LoadingTitle.Name = "LoadingTitle"
 LoadingTitle.Size = UDim2.new(1, 0, 0, 34)
 LoadingTitle.Position = UDim2.new(0, 0, 0.12, 0)
@@ -362,7 +362,7 @@ LoadingTitle.TextSize = 22
 LoadingTitle.Parent = LoadingCard
 AddTextStroke(LoadingTitle, 1)
 
-local LoadingText = Instance.new("TextLabel")
+LoadingText = Instance.new("TextLabel")
 LoadingText.Name = "LoadingText"
 LoadingText.Size = UDim2.new(1, 0, 0, 22)
 LoadingText.Position = UDim2.new(0, 0, 0.62, 0)
@@ -373,7 +373,7 @@ LoadingText.TextColor3 = Color3.fromRGB(180, 190, 210)
 LoadingText.TextSize = 13
 LoadingText.Parent = LoadingCard
 
-local LoadingBarBg = Instance.new("Frame")
+LoadingBarBg = Instance.new("Frame")
 LoadingBarBg.Size = UDim2.new(0, 180, 0, 4)
 LoadingBarBg.Position = UDim2.new(0.5, -90, 1, -14)
 LoadingBarBg.BackgroundColor3 = Color3.fromRGB(45, 45, 54)
@@ -381,14 +381,14 @@ LoadingBarBg.BorderSizePixel = 0
 LoadingBarBg.Parent = LoadingCard
 Instance.new("UICorner", LoadingBarBg).CornerRadius = UDim.new(1, 0)
 
-local LoadingBar = Instance.new("Frame")
+LoadingBar = Instance.new("Frame")
 LoadingBar.Size = UDim2.new(0, 42, 0, 4)
 LoadingBar.BackgroundColor3 = Color3.fromRGB(126, 232, 255)
 LoadingBar.BorderSizePixel = 0
 LoadingBar.Parent = LoadingBarBg
 Instance.new("UICorner", LoadingBar).CornerRadius = UDim.new(1, 0)
 
-local loadingTween = TweenService:Create(LoadingBar, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+loadingTween = TweenService:Create(LoadingBar, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
     Position = UDim2.new(1, -42, 0, 0)
 })
 loadingTween:Play()
@@ -396,8 +396,8 @@ genv.LoopXCode_LoadStarted = os.clock()
 
 -- Ambil WindUI dari jaringan SEKETIKA loading GUI sudah terlihat, parallel
 -- dengan inisialisasi modul game. Tanpa ini semua nunggu HttpGet di akhir build.
-local WINDUI_URL = "https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"
-local winduiSource = genv.LoopXCode_WindUISrc
+WINDUI_URL = "https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"
+winduiSource = genv.LoopXCode_WindUISrc
 if type(winduiSource) ~= "string" or winduiSource == "" then
     task.spawn(function()
         local ok, src = pcall(function() return game:HttpGet(WINDUI_URL, true) end)
@@ -408,7 +408,7 @@ if type(winduiSource) ~= "string" or winduiSource == "" then
     end)
 end
 
-local closeLoadingOverlay = function()
+closeLoadingOverlay = function()
     pcall(function() loadingTween:Cancel() end)
     pcall(function() LoadingGui:Destroy() end)
     genv.LoopXCode_LoadFinished = os.clock()
@@ -424,7 +424,7 @@ end)
 -- input.Changed milik InputObject: kalau mouse dilepas di luar window, Changed
 -- bisa nggak pernah fire dan tombol ke-lock "dragging" → klik di mana saja
 -- (termasuk di pet) jadi klik floating dan membuka menu.
-local function MakeDraggable(dragHandle, targetFrame, onClickCallback, clampFn, onStopCallback)
+function MakeDraggable(dragHandle, targetFrame, onClickCallback, clampFn, onStopCallback)
     local dragging, dragStart, startPos, moved = false, nil, nil, 0
     local dragType = nil
     local endConn = nil
@@ -494,30 +494,30 @@ end
 -- =====================================================================
 -- UI REGISTRY — satu-satunya sumber komponen (dibangun di WindUI)
 -- =====================================================================
-local UIItems = {}
+UIItems = {}
 
-local function AddToggle(name, defaultState, callback, group)
+function AddToggle(name, defaultState, callback, group)
     UIItems[#UIItems + 1] = {
         Kind = "Toggle", Name = name, Default = defaultToggle(defaultState),
         Callback = callback, Group = group or "Misc"
     }
 end
 
-local function AddDropdown(name, options, defaultText, callback, group)
+function AddDropdown(name, options, defaultText, callback, group)
     UIItems[#UIItems + 1] = {
         Kind = "Dropdown", Name = name, Values = options, Default = defaultText,
         Callback = callback, Group = group or "Misc"
     }
 end
 
-local function AddButton(name, callback, group)
+function AddButton(name, callback, group)
     UIItems[#UIItems + 1] = {
         Kind = "Button", Name = name, Callback = callback, Group = group or "Misc"
     }
 end
 
 -- Set nilai handle tanpa memicu callback (dipakai mutual-exclusion & config load).
-local function setUIValue(handle, value)
+function setUIValue(handle, value)
     if not handle then return end
     pcall(function()
         if type(handle.Set) == "function" then handle:Set(value)
@@ -530,19 +530,102 @@ genv.LoopXCode_SetUIValue = setUIValue
 -- =====================================================================
 -- 1. AUTO STEAL ENGINE
 -- =====================================================================
-local RemoteFolder = ReplicatedStorage:WaitForChild("Remotes")
-local ModuleFolder = ReplicatedStorage:WaitForChild("Module")
-local WildFolder = Workspace:WaitForChild("WildPets")
-local PC = require(ModuleFolder:WaitForChild("PetConfig"))
-local CC = require(ModuleFolder:WaitForChild("CaptureConfig"))
-local PTC = require(ModuleFolder:WaitForChild("PetTagConfig"))
-local BC = require(ModuleFolder:WaitForChild("BiomeConfig"))
-local THC = nil
-pcall(function() THC = require(ModuleFolder:WaitForChild("Turkey" .. "HuntConfig")) end)
+-- Kompatibilitas game versi baru: remote/module tidak lagi di root lama.
+-- WAITFORCHILD di sini dulu bikin script nyangkut selamanya sebelum UI dibuat.
+RemoteFolder = ReplicatedStorage:FindFirstChild("Remotes", true)
+ModuleFolder = ReplicatedStorage
+
+function findRemote(name, alternate)
+    if not RemoteFolder then return nil end
+    local r = RemoteFolder:FindFirstChild(name, true)
+    if r then return r end
+    for _, a in ipairs(alternate or {}) do
+        r = RemoteFolder:FindFirstChild(a, true)
+        if r then return r end
+    end
+    return nil
+end
+genv.LoopXCode_FindRemote = findRemote
+
+function findModuleObject(name, alternate)
+    local o = ReplicatedStorage:FindFirstChild(name, true)
+    if o and o:IsA("ModuleScript") then return o end
+    for _, a in ipairs(alternate or {}) do
+        o = ReplicatedStorage:FindFirstChild(a, true)
+        if o and o:IsA("ModuleScript") then return o end
+    end
+    return nil
+end
+
+function safeRequireModule(name, alternate)
+    local o = findModuleObject(name, alternate)
+    if not o then return nil end
+    local ok, m = pcall(function() return require(o) end)
+    if ok and type(m) == "table" then return m end
+    return nil
+end
+
+Animals = safeRequireModule("AnimalsConfig", { "PetConfig" }) or {}
+EggsData = safeRequireModule("EggsConfig", {}) or {}
+LassoData = safeRequireModule("LassoConfig", {}) or {}
+MutationData = safeRequireModule("MutationManager", { "MutationConfig" }) or {}
+ShopData = safeRequireModule("ShopConfig", {}) or {}
+SpeedData = safeRequireModule("SpeedConfig", {}) or {}
+CarryData = safeRequireModule("CarryConfig", {}) or {}
+
+function callIf(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    local ok, result = pcall(fn, ...)
+    if ok then return result end
+    return nil
+end
+
+PC = {
+    Rarities = Animals.Rarities or {},
+    TIERS = Animals.RarityIndex or Animals.RarityPresentation or {},
+    Pets = Animals.Animals or Animals.Pets or {},
+    Get = function(...) return callIf(Animals.Get, ...) end,
+    GetTier = function(...) return callIf(Animals.Get, ...) end,
+    IncomeBonus = function() return 1 end,
+    IsEventPet = function() return false end
+}
+CaptureData = (type(Animals.Capture) == "table" and Animals.Capture) or {}
+CC = {
+    GetPetIncome = function(...)
+        local v = callIf(EggsData.GetPetIncomeMultiplier, ...)
+        return tonumber(v) or 1
+    end,
+    Reel = (type(LassoData.Tiers) == "table" and LassoData.Tiers)
+        or (type(LassoData.Reel) == "table" and LassoData.Reel) or {},
+    GetPlayerDifficulty = function(...)
+        return callIf(Animals.GetDifficulty, ...) or { ratio = 1 }
+    end
+}
+PTC = {
+    REQUIREMENT_IMPOSSIBLE = (type(Animals.RarityColors) == "table"
+        and Animals.RarityColors.Impossible) or Color3.fromRGB(255, 70, 70)
+}
+BC = {
+    Biomes = Animals.Biomes or {},
+    GetBiomeAtZ = function(z) return callIf(Animals.GetBiome, z) end
+}
+THC = { TURKEYS = {} }
+
+WildFolder = Workspace:FindFirstChild("WildPets", true)
+    or Workspace:FindFirstChild("GroundEggs", true)
+    or Workspace:FindFirstChild("DraggedEggs", true)
+    or Workspace:FindFirstChild("Map", true)
+    or Workspace
+warn("[LXC] compat layer loaded, remotes=", tostring(RemoteFolder ~= nil))
 -- Notifikasi memakai sistem notifikasi milik game, jadi nggak bikin root UI tambahan.
-local Notify = nil
-pcall(function() Notify = require(ModuleFolder:WaitForChild("Notify")) end)
-local function hubNotify(text, kind)
+NotifyRemote = findRemote("Notify", { "NotifyEvent" })
+Notify = {
+    Success = function(text) pcall(function() if NotifyRemote then NotifyRemote:FireServer(tostring(text), "Success") end end) end,
+    Error = function(text) pcall(function() if NotifyRemote then NotifyRemote:FireServer(tostring(text), "Error") end end) end,
+    Info = function(text) pcall(function() if NotifyRemote then NotifyRemote:FireServer(tostring(text), "Info") end end) end,
+    Show = function(text, kind) pcall(function() if NotifyRemote then NotifyRemote:FireServer(tostring(text), kind) end end) end
+}
+function hubNotify(text, kind)
     if genv.LoopXCode_SuppressNotify then return end
     kind = kind or "Info"
     text = tostring(text)
@@ -560,19 +643,19 @@ local function hubNotify(text, kind)
     end)
 end
 genv.LoopXCode_Notify = hubNotify
-local MapArea = nil
+MapArea = nil
 pcall(function()
-    local module = ModuleFolder:FindFirstChild("MapArea")
+    local module = findModuleObject("MapArea", {})
     if module then MapArea = require(module) end
 end)
 
 -- Nama zone/map yang dipakai game (dari BiomeConfig.GetBiomeAtZ).
-local ZONE_NAMES = {
+ZONE_NAMES = {
     "Grass", "Desert", "Jungle", "Snow", "Volcano", "Abyss Ocean",
     "Prehistoric", "Sakura", "Candy", "Crystal Cave", "Heaven",
     "Cosmic", "Dragon Realm", "Shadow Realm"
 }
-local ZONE_CENTERS = {
+ZONE_CENTERS = {
     Grass = -60, Desert = -275, Jungle = -525, Snow = -750,
     Volcano = -1080, ["Abyss Ocean"] = -1430, Prehistoric = -1900,
     Sakura = -2500, Candy = -3200, ["Crystal Cave"] = -4100,
@@ -607,7 +690,7 @@ genv.LoopXCode_FarmCfg = {
 }
 
 -- Zona asal wild pet dibaca langsung dari BiomeConfig milik game.
-local function zoneAtZ(z)
+function zoneAtZ(z)
     if type(z) ~= "number" then return "Any" end
     local ok, b = pcall(function() return BC.GetBiomeAtZ(z) end)
     if ok and type(b) == "table" and b.Name ~= nil then return tostring(b.Name) end
@@ -618,7 +701,7 @@ genv.LoopXCode_ZoneAtZ = zoneAtZ
 -- Peta asli game adalah koridor lurus. Tiap map punya ZStart/ZEnd nyata dari
 -- BiomeConfig. Ini dipakai supaya kalau daddy milih zone, hub NYATANYA jalan
 -- ke zone itu (bukan cuma nunggu pet dari zone itu kebetulan spawn di dekat spawn).
-local function zoneSpan(name)
+function zoneSpan(name)
     if type(name) ~= "string" or name == "" or name == "Any" then return nil end
     local found
     pcall(function()
@@ -636,24 +719,36 @@ genv.LoopXCode_ZoneSpan = zoneSpan
 -- Kecepatan mount asli dihitung game lewat MountConfig.PetSpeed:
 --   cfg.Speed * PetConfig.SpeedMult(size) * MutationConfig.SpeedBonus(mutation)
 -- Jadi bukan sekadar cfg.Speed (itulah sebabnya auto-equip salah pilih).
-local MC = require(ModuleFolder:WaitForChild("MountConfig"))
-local MUT = require(ModuleFolder:WaitForChild("MutationConfig"))
-local SC = require(ModuleFolder:WaitForChild("ShopConfig"))
+MC = {
+    PetSpeed = function(cfg)
+        local v = callIf(SpeedData.GetWalkSpeed, cfg)
+        return tonumber(v) or tonumber(cfg and cfg.Speed) or 16
+    end
+}
+MUT = {
+    Get = function(name)
+        if type(MutationData.Get) == "function" then return callIf(MutationData.Get, name) end
+        return MutationData
+    end
+}
+SC = {
+    MoneyMult = function() return tonumber(ShopData.MoneyMult) or 1 end
+}
 
-local R_STEAL = {
-    StartCapture = RemoteFolder:WaitForChild("StartCapture"),
-    CapturePull = RemoteFolder:WaitForChild("CapturePull"),
-    FinishCapture = RemoteFolder:WaitForChild("FinishCapture"),
-    DropCarry = RemoteFolder:FindFirstChild("DropCarry")
-        or RemoteFolder:WaitForChild("DropCarry", 5),
-    PenPetAction = RemoteFolder:WaitForChild("PenPetAction")
+R_STEAL = {
+    StartCapture = findRemote("StartCapture", { "Throw" }),
+    CapturePull = findRemote("CapturePull", { "Reel" }),
+    FinishCapture = findRemote("FinishCapture", { "Release" }),
+    DropCarry = findRemote("DropCarry", { "ManualDrop" }),
+    PenPetAction = findRemote("PenPetAction", { "ManagePlotPets" })
 }
 -- Remote secure harus tersedia SEBELUM escapeToSafeZone/secureCarry dipakai.
-local R_SECURE = RemoteFolder:FindFirstChild("SecureCatch")
+R_SECURE = findRemote("SecureCatch", { "EggSecured" })
+warn("[LXC] remotes=", tostring(R_STEAL.StartCapture ~= nil), tostring(R_STEAL.CapturePull ~= nil), tostring(R_STEAL.DropCarry ~= nil))
 
 -- Kalau reel keputus / StartCapture gagal, sesi Capturing bisa nyangkut di
 -- server. Fire cancel supaya attempt berikutnya nggak ditolak terus.
-local function cancelCapture(session)
+function cancelCapture(session)
     pcall(function()
         R_STEAL.FinishCapture:FireServer(session, false, true)
     end)
@@ -664,7 +759,7 @@ end
 -- "Bring your pet back to the Safe Zone first!". Drop carry palsu ini lewat
 -- remote yang sama dengan tombol DROP di CaptureClient, supaya hub tidak
 -- perlu pulang ke safe zone dan tidak mengira gagal = pet sukses.
-local function dropStaleCarry(reason)
+function dropStaleCarry(reason)
     local name = LocalPlayer:GetAttribute("Carrying")
     if type(name) ~= "string" or name == "" then return false end
     genv.LoopXCode_LastDroppedCarryAt = os.clock()
@@ -676,7 +771,7 @@ local function dropStaleCarry(reason)
 end
 genv.LoopXCode_DropStaleCarry = dropStaleCarry
 
-local StealCfg = {
+StealCfg = {
     Enabled = false, Busy = false, RetryDelay = 0.7,
     Rarity = "Any", Zone = "Any", CustomIncome = "", Priority = "Any",
     ReelMode = "Fast", WeakAllowed = true, WalkSpeed = 60,
@@ -691,9 +786,9 @@ genv.LoopXCode_StealCfg = StealCfg
 -- config dan UI nggak berubah), tapi kecepatan yang dipakai game dibatasi ke
 -- nilai yang terbukti mulus. 50000 WalkSpeed bikin char macet/aneh karena
 -- langkah physics per frame terlalu besar dan server menarik balik posisi.
-local SpeedCfg = { Enabled = false, Value = 60 }
+SpeedCfg = { Enabled = false, Value = 60 }
 genv.LoopXCode_SpeedCfg = SpeedCfg
-local function speedTarget()
+function speedTarget()
     local v = tonumber(SpeedCfg.Value) or 60
     if v < 16 then v = 16 end
     if v > 50000 then v = 50000 end
@@ -704,12 +799,12 @@ genv.LoopXCode_SpeedTarget = speedTarget
 -- Uji live terbaru: 50 dan 60 studs/s mulus tanpa snap-back. 75 sudah kena
 -- rubber-band ~42 studs, 100/400 makin parah. Jadi angka besar di input
 -- diterjemahkan ke plafon ini, bukan dipaksakan ke Humanoid.WalkSpeed.
-local MAX_EFFECTIVE_WALK = 60
-local function mountedNow()
+MAX_EFFECTIVE_WALK = 60
+function mountedNow()
     local mount = LocalPlayer:GetAttribute("Mount")
     return type(mount) == "string" and mount ~= ""
 end
-local function safeWalkSpeed(value)
+function safeWalkSpeed(value)
     local n = tonumber(value) or MAX_EFFECTIVE_WALK
     if n < 16 then n = 16 end
     if n > MAX_EFFECTIVE_WALK then n = MAX_EFFECTIVE_WALK end
@@ -721,12 +816,12 @@ genv.LoopXCode_MaxEffectiveWalkSpeed = MAX_EFFECTIVE_WALK
 -- Jangan pernah menyuruh Humanoid:MoveTo ke luar koridor map. Kalau target di
 -- luar, game menabrakkan char ke dinding lalu posisinya kelihatan bolak-balik.
 -- Pakai MapArea milik game (sumber kebenaran yang sama dengan SafeZoneFX).
-local function insideMap(pos)
+function insideMap(pos)
     if not MapArea then return true end
     local ok, result = pcall(function() return MapArea.Inside(pos) end)
     return ok and result ~= false
 end
-local function clampToMap(fromPos, targetPos)
+function clampToMap(fromPos, targetPos)
     if not targetPos then return nil end
     if not MapArea or insideMap(targetPos) then return targetPos end
     local origin = fromPos or targetPos
@@ -745,21 +840,21 @@ genv.LoopXCode_InsideMap = insideMap
 genv.LoopXCode_ClampToMap = clampToMap
 
 -- Auto Sell Pet: jual otomatis pet di bag yang tier-nya dipilih (multi-select).
-local SellCfg = {
+SellCfg = {
     Enabled = false,
     Interval = 5,
     Rarities = {}
 }
 genv.LoopXCode_SellCfg = SellCfg
-local R_SELL = RemoteFolder:FindFirstChild("SellPets")
+R_SELL = RemoteFolder:FindFirstChild("SellPets")
 
 -- Ukuran HUD floating bisa diatur bebas dari menu Controls.
-local HudCfg = { Width = 720, Height = 108, TextSize = 18, Gap = 10, Shadow = 50, ShadowOffset = 1, Font = "Bold", LogoFont = "Logo", X = 0, Y = 0 }
+HudCfg = { Width = 720, Height = 108, TextSize = 18, Gap = 10, Shadow = 50, ShadowOffset = 1, Font = "Bold", LogoFont = "Logo", X = 0, Y = 0 }
 genv.LoopXCode_HudCfg = HudCfg
-local applyHudLayout = function() end
+applyHudLayout = function() end
 genv.LoopXCode_ApplyHudLayout = function() applyHudLayout() end
 
-local MiscCfg = { MenuBackground = true, AutoEquipBestSpeed = defaultToggle(true), AutoEquipBestPen = false }
+MiscCfg = { MenuBackground = true, AutoEquipBestSpeed = defaultToggle(true), AutoEquipBestPen = false }
 genv.LoopXCode_MiscCfg = MiscCfg
 genv.LoopXCode_SetMenuBackground = function() end
 genv.LoopXCode_SetAutoEquipBestPen = function() end
@@ -767,7 +862,7 @@ genv.LoopXCode_SetAutoEquipBestPen = function() end
 -- Live-reload bikin instance lama tetap hidup dengan StealCfg sendiri. Kalau
 -- nggak dimatikan semua, loop lamanya nyelak ke reel instance baru (kabur ke
 -- safe zone di tengah capture). Matikan SEMUA cfg lama, daftarin yang baru.
-local allStealCfgs = genv.LoopXCode_AllStealCfgs or {}
+allStealCfgs = genv.LoopXCode_AllStealCfgs or {}
 genv.LoopXCode_AllStealCfgs = allStealCfgs
 for _, old in ipairs(allStealCfgs) do
     old.Enabled = false
@@ -776,18 +871,18 @@ end
 allStealCfgs[#allStealCfgs + 1] = StealCfg
 
 -- Status + statistik steal. Dipakai HUD atas dan panel "Status Steal".
-local RuntimeStatus = {
+RuntimeStatus = {
     Mode = "idle", Detail = "any detect",
     Text = "idle | any detect"
 }
 genv.LoopXCode_Status = RuntimeStatus
 
-local EggFinishRemote = RemoteFolder:FindFirstChild("EggFinishCrossed")
+EggFinishRemote = RemoteFolder:FindFirstChild("EggFinishCrossed")
 genv.LoopXCode_EggFinishRemote = EggFinishRemote
-local DeliveryVerify = { finishAt=0, finishUid=nil, removedAt=0, removedUid=nil, securedAt=0, securedUid=nil, lastCheck=nil }
+DeliveryVerify = { finishAt=0, finishUid=nil, removedAt=0, removedUid=nil, securedAt=0, securedUid=nil, lastCheck=nil }
 genv.LoopXCode_DeliveryVerify = DeliveryVerify
 
-local function safeZoneInfo()
+function safeZoneInfo()
     local dz = ReplicatedStorage:FindFirstChild("DangerZones")
     local minV, maxV, cf = nil, nil, CFrame.new(4,0,29)
     pcall(function()
@@ -922,12 +1017,12 @@ genv.LoopXCode_ExtractToSafe = function(rootPart, uid)
     local ok = genv.LoopXCode_WaitForVerifiedDelivery(os.clock(), 10, uid)
     return ok
 end
-local setStatusText = function() end
-local updateHudText = function() end
-local updateStealStatsText = function() end
+setStatusText = function() end
+updateHudText = function() end
+updateStealStatsText = function() end
 -- Tabel baru tiap reload supaya listener CatchSecured dari instance lama
 -- nggak nambahin counter instance yang baru.
-local StealStats = {}
+StealStats = {}
 StealStats.Total = tonumber(StealStats.Total) or 0
 StealStats.Done = tonumber(StealStats.Done) or 0
 StealStats.Failed = tonumber(StealStats.Failed) or 0
@@ -935,7 +1030,7 @@ StealStats.Weak = tonumber(StealStats.Weak) or 0
 StealStats.LastWeak = tostring(StealStats.LastWeak or "")
 genv.LoopXCode_StealStats = StealStats
 
-local function setStatus(mode, detail)
+function setStatus(mode, detail)
     RuntimeStatus.Mode = tostring(mode or "idle")
     RuntimeStatus.Detail = tostring(detail or "any detect")
     RuntimeStatus.Text = RuntimeStatus.Mode .. " | " .. RuntimeStatus.Detail
@@ -944,11 +1039,11 @@ local function setStatus(mode, detail)
 end
 genv.LoopXCode_SetStatus = setStatus
 
-local function bumpStealStat(key, amount)
+function bumpStealStat(key, amount)
     StealStats[key] = (tonumber(StealStats[key]) or 0) + (amount or 1)
 end
 
-local function stealStatsLine()
+function stealStatsLine()
     return string.format("%s %d | %s %d | %s %d | %s %d",
         tr("Total"), tonumber(StealStats.Total) or 0,
         tr("Done"), tonumber(StealStats.Done) or 0,
@@ -956,7 +1051,7 @@ local function stealStatsLine()
         tr("Weak"), tonumber(StealStats.Weak) or 0)
 end
 
-local function stealStatsPanel()
+function stealStatsPanel()
     local weakLine = tr("strong enough")
     if (tonumber(StealStats.Weak) or 0) > 0 then
         weakLine = tr("too weak")
@@ -971,24 +1066,27 @@ local function stealStatsPanel()
         tr("Lasso"), weakLine)
 end
 
-local function refreshStealStats()
+function refreshStealStats()
     local line = stealStatsPanel()
     pcall(function() updateStealStatsText(line) end)
 end
 genv.LoopXCode_RefreshStealStats = refreshStealStats
 
 pcall(function()
-    RemoteFolder:WaitForChild("CatchSecured").OnClientEvent:Connect(function()
-        -- Done dihitung oleh verifikasi bag (EggSlotsFree turun), bukan event ini.
-        genv.LoopXCode_LastCatchSecuredAt = os.clock()
-    end)
+    local cs = findRemote("CatchSecured", { "EggSecured" })
+    if cs and cs.OnClientEvent then
+        cs.OnClientEvent:Connect(function()
+            -- Done dihitung oleh verifikasi bag (EggSlotsFree turun), bukan event ini.
+            genv.LoopXCode_LastCatchSecuredAt = os.clock()
+        end)
+    end
 end)
 
 -- Manual STEAL dari Finder harus bisa jalan walau Auto Steal mati.
-local ManualSteal = { Active = false, Name = "" }
+ManualSteal = { Active = false, Name = "" }
 genv.LoopXCode_ManualSteal = ManualSteal
 
-local function readPerf()
+function readPerf()
     local fps, cpu, gpu, ping = 0, 0, 0, 0
     pcall(function() fps = math.floor(Stats.FrameRateManager.AverageFPS:GetValue()) end)
     pcall(function() cpu = Stats.PerformanceStats.CPU:GetValue() end)
@@ -997,12 +1095,12 @@ local function readPerf()
     return fps, cpu, gpu, ping
 end
 
-local STEAL_OWNER = tostring(os.clock()) .. ":" .. tostring(math.random(1, 1000000000))
+STEAL_OWNER = tostring(os.clock()) .. ":" .. tostring(math.random(1, 1000000000))
 
 -- Pace internal. Dulu tiap langkah nunggu 0.03-0.05 detik -> terlalu rapat,
 -- replikasi CFrame + pull numpuk dan gameplay kelihatan pause. Sekarang ada
 -- jeda nyata. Masih bisa di-tuning lewat genv.LoopXCode_Pace kalau perlu.
-local Pace = {
+Pace = {
     Walk = 0.05, Teleport = 0.03,
     Reel = 0.03, Settle = 0.05, Pull = 0.08,
     FastReel = 0.02, FastPull = 0.08, FastSettle = 0.02,
@@ -1013,22 +1111,22 @@ genv.LoopXCode_Pace = Pace
 -- dekat. Kalau filter nggak nemu target, hub keliling zone (urutan Z dari
 -- BiomeConfig) supaya pet yang "aslinya ada" ke-load dulu. Tetap strict:
 -- yang diambil cuma tier yang dipilih.
-local SCAN_ZONES = {
+SCAN_ZONES = {
     Vector3.new(0, 10, -80), Vector3.new(0, 10, -256), Vector3.new(0, 10, -472),
     Vector3.new(0, 10, -736), Vector3.new(0, 10, -1056), Vector3.new(0, 10, -1448),
     Vector3.new(0, 10, -1900), Vector3.new(0, 10, -2700), Vector3.new(0, 10, -3100),
     Vector3.new(0, 10, -4100), Vector3.new(0, 10, -5300), Vector3.new(0, 10, -6500),
     Vector3.new(0, 10, -7900), Vector3.new(0, 10, -9500), Vector3.new(0, 10, -10200)
 }
-local scanIndex = 1
+scanIndex = 1
 
-local function isFastReel()
+function isFastReel()
     return StealCfg.ReelMode == "Fast"
 end
 
 -- Rarity dibaca LANGSUNG dari game: spawn rarities (PetConfig.Rarities) + income tiers (PetConfig.TIERS).
-local ALL_RARITIES = {}
-local rarityOrder = {}
+ALL_RARITIES = {}
+rarityOrder = {}
 do
     local seen = {}
     local function add(n)
@@ -1048,7 +1146,7 @@ do
 end
 genv.LoopXCode_AllRarities = ALL_RARITIES
 
-local function rarityRank(name)
+function rarityRank(name)
     if not name then return 0 end
     if rarityOrder[name] then return rarityOrder[name] end
     local lower = string.lower(name)
@@ -1062,12 +1160,12 @@ end
 -- seperti "5M or more", "min 5m", "50K+". Blank/any/all = 0 (terima semua).
 -- Angka yang dihasilkan dibandingkan dengan income TAMPILAN game (sudah
 -- termasuk bonus size, mutation, dan MoneyMult).
-local INCOME_SUFFIXES = {
+INCOME_SUFFIXES = {
     { "sp", 1e24 }, { "sx", 1e21 }, { "s", 1e21 },
     { "qn", 1e18 }, { "qd", 1e15 }, { "q", 1e15 },
     { "t", 1e12 }, { "b", 1e9 }, { "m", 1e6 }, { "k", 1e3 }
 }
-local function parseIncome(text)
+function parseIncome(text)
     local raw = string.lower(tostring(text or ""))
     raw = raw:gsub("[%s,_]+", "")
     if raw == "" or raw == "any" or raw == "all" or raw == "none"
@@ -1088,7 +1186,7 @@ local function parseIncome(text)
 end
 genv.LoopXCode_ParseIncome = parseIncome
 
-local function petCfg(name)
+function petCfg(name)
     if not name then return nil end
     local ok, cfg = pcall(function() return PC.Get(name) end)
     if ok and type(cfg) == "table" then return cfg end
@@ -1099,7 +1197,7 @@ end
 -- game: GetPetIncome * bonus size * bonus mutation * MoneyMult. Kalau cukup
 -- pakai base GetPetIncome, angka "10B" nggak bakal pernah cocok karena UI game
 -- menampilkan angka yang sudah dikali bonus.
-local function petIncome(cfg, model)
+function petIncome(cfg, model)
     if not cfg then return 0 end
     local moneyMult = 1
     pcall(function() moneyMult = tonumber(SC.MoneyMult(LocalPlayer)) or 1 end)
@@ -1131,12 +1229,12 @@ local function petIncome(cfg, model)
     return base * sizeBonus * mutationBonus * moneyMult
 end
 
-local function wildRoot(model)
+function wildRoot(model)
     if not model then return nil end
     return model:FindFirstChild("RootPart") or model:FindFirstChildWhichIsA("BasePart", true)
 end
 
-local function wildInfo(model)
+function wildInfo(model)
     if not model then return nil end
     local wid = model:GetAttribute("WildId")
     local part = wildRoot(model)
@@ -1174,7 +1272,7 @@ end
 -- PetTagConfig.RequirementColor(GetPlayerDifficulty(...).ratio, Reel.MIN_RATIO).
 -- Kalau tag tersedia, pakai warnanya langsung. Kalau belum ke-render (pet baru
 -- stream-in), fallback ke hitungan ratio yang SAMA dengan game.
-local function requirementTagColor(model)
+function requirementTagColor(model)
     if not model then return nil end
     local root = wildRoot(model)
     if not root then return nil end
@@ -1185,7 +1283,7 @@ local function requirementTagColor(model)
     return label.TextColor3
 end
 
-local function isImpossibleTagColor(color)
+function isImpossibleTagColor(color)
     if typeof(color) ~= "Color3" then return nil end
     local ref = PTC.REQUIREMENT_IMPOSSIBLE
     local diff = math.abs(color.R - ref.R)
@@ -1194,18 +1292,18 @@ local function isImpossibleTagColor(color)
     return diff <= 0.04
 end
 
-local function tagSaysImpossible(model)
+function tagSaysImpossible(model)
     return isImpossibleTagColor(requirementTagColor(model))
 end
 genv.LoopXCode_RequirementTagColor = requirementTagColor
 genv.LoopXCode_TagSaysImpossible = tagSaysImpossible
 
-local function normalizeText(s)
+function normalizeText(s)
     return string.lower(tostring(s or ""):gsub("%s+", ""))
 end
 
 -- Dipakai pickTarget supaya target yang tak bisa ditangkap bisa dilewati.
-local lassoTooWeak = function() return false end
+lassoTooWeak = function() return false end
 -- Target yang sudah terbukti terlalu kuat dilewati sementara, supaya loop
 -- nggak ngejar pet yang sama berulang kali saat Weak Lasso Catch aktif.
 genv.LoopXCode_WeakSkip = genv.LoopXCode_WeakSkip or {}
@@ -1233,7 +1331,7 @@ end
 -- Kalau Ethereal nggak sedang spawn, hub BERHENTI / nunggu. "Any" = abaikan tier.
 -- Field yang dipakai tetap `tier` (PetConfig.GetTier), BUKAN atribut `Rarity`
 -- pada wild pet (itu cuma spawn weight, hampir semuanya "Common").
-local function matchesFilter(info)
+function matchesFilter(info)
     if not info then return false end
     local min = parseIncome(StealCfg.CustomIncome)
     if min > 0 and info.income < min then return false end
@@ -1250,24 +1348,24 @@ end
 genv.LoopXCode_MatchesFilter = matchesFilter
 
 -- updateStealInfo diisi ulang oleh section UI (paragraph WindUI).
-local updateStealInfo = function() end
+updateStealInfo = function() end
 -- syncRarityUI diisi ulang setelah dropdown Catch Rarity dibuat.
-local syncRarityUI = function() end
+syncRarityUI = function() end
 
-local function priorityScore(info, charRoot)
+function priorityScore(info, charRoot)
     -- Priority selalu "Any": ambil yang terdekat di antara pet yang lolos
     -- filter Rarity + Min Income. Nggak ada ranking value/rarity lagi.
     return -(info.pos - charRoot.Position).Magnitude
 end
 
-local function isUncaptured(value)
+function isUncaptured(value)
     return value == nil or value == 0 or value == "0" or value == ""
 end
 
 -- Target HARUS lolos matchesFilter (tier EXACT + min income + zone EXACT).
 -- Nggak ada auto-turun, nggak ada fallback, nggak ada dropdown yang berubah
 -- sendiri. Kalau tier yang dipilih nggak ada, hub berhenti.
-local function pickTarget()
+function pickTarget()
     local char = LocalPlayer.Character
     local rootPart = char and char:FindFirstChild("HumanoidRootPart")
     if not rootPart then return nil end
@@ -1300,7 +1398,7 @@ local function pickTarget()
     return best or fallback or retry
 end
 
-local function walkTowards(rootPart, targetPos, maxSteps, stopDist)
+function walkTowards(rootPart, targetPos, maxSteps, stopDist)
     for _ = 1, (maxSteps or 400) do
         local current = rootPart.Position
         local delta = Vector3.new(targetPos.X - current.X, 0, targetPos.Z - current.Z)
@@ -1311,7 +1409,7 @@ local function walkTowards(rootPart, targetPos, maxSteps, stopDist)
     return false
 end
 
-local function ensureLasso()
+function ensureLasso()
     local char = LocalPlayer.Character
     if not char then return false end
     local hum = char:FindFirstChildOfClass("Humanoid")
@@ -1338,20 +1436,20 @@ local function ensureLasso()
 end
 genv.LoopXCode_EnsureLasso = ensureLasso
 
-local function configuredWalkSpeed(fallback)
+function configuredWalkSpeed(fallback)
     local v = tonumber(StealCfg and StealCfg.WalkSpeed)
     if not v or v < 16 then v = tonumber(fallback) or 70 end
     return safeWalkSpeed(v)
 end
 genv.LoopXCode_ConfiguredWalkSpeed = configuredWalkSpeed
 
-local function setWalkSpeed(char, speed)
+function setWalkSpeed(char, speed)
     if not char then return end
     local hum = char:FindFirstChildOfClass("Humanoid")
     if hum then hum.WalkSpeed = safeWalkSpeed(speed) end
 end
 
-local function getWalkSpeed(char)
+function getWalkSpeed(char)
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     return hum and hum.WalkSpeed or 16
 end
@@ -1359,7 +1457,7 @@ end
 -- Guardian/Bos nge-LAUNCH char lewat GuardianHit: ChangeState(FallingDown)
 -- + AssemblyLinearVelocity 135. Tanpa ini char melayang & kelihatan "berhenti".
 -- Reset state + velocity tiap tick supaya steal tetap jalan walau kena bos.
-local function recoverFromBoss(rootPart)
+function recoverFromBoss(rootPart)
     local char = rootPart and rootPart.Parent
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     if not hum or not rootPart then return end
@@ -1378,7 +1476,7 @@ end
 -- Jalan pakai Humanoid:MoveTo (bukan teleport/CFrame tiap frame).
 -- CFrame step bikin char glitch bolak-balik karena server narik balik posisi.
 -- MoveTo bikin game yang jalanin animasi + physics sendiri, mulus dan nggak pause.
-local function rushToPoint(rootPart, getPoint, stopDist, timeout, speed, shouldStop)
+function rushToPoint(rootPart, getPoint, stopDist, timeout, speed, shouldStop)
     local hum = rootPart.Parent and rootPart.Parent:FindFirstChildOfClass("Humanoid")
     if not hum then return false end
     local oldSpeed = hum.WalkSpeed
@@ -1416,8 +1514,8 @@ end
 -- Kalau daddy milih map tertentu, hub BENAR-BENAR nyamperin koridor map itu
 -- pakai ZStart/ZEnd asli dari BiomeConfig. Jalan normal lewat MoveTo, bukan
 -- teleport/terbang. Cuma dilakukan sekali per pergantian zone.
-local lastStagedZone = nil
-local function stageToZone(rootPart, zoneOverride)
+lastStagedZone = nil
+function stageToZone(rootPart, zoneOverride)
     local zone = zoneOverride or StealCfg.Zone
     local startZ, finishZ = zoneSpan(zone)
     if not startZ then
@@ -1441,7 +1539,7 @@ local function stageToZone(rootPart, zoneOverride)
 end
 genv.LoopXCode_StageToZone = stageToZone
 
-local function approachTarget(rootPart, targetInfo, maxSteps, stopDist)
+function approachTarget(rootPart, targetInfo, maxSteps, stopDist)
     -- Filter (tier + zone + income) diputuskan dari DATA dulu. Begitu target ketemu,
     -- char JALAN normal ke sisi pet pakai Humanoid:MoveTo (game yang pegang
     -- animasi/physics). Nggak terbang, nggak CFrame step, nggak glitch bolak-balik.
@@ -1480,7 +1578,7 @@ end
 -- HIJAU  : >= 1.0       -> mudah.
 -- Pakai ambang yang SAMA dengan warna game, bukan "required > power" yang dulu
 -- salah membuang pet orange/kuning yang sebenarnya masih bisa ditangkap.
-local function lassoRatio(targetInfo)
+function lassoRatio(targetInfo)
     if not targetInfo then return 0 end
     local ratio = 0
     pcall(function()
@@ -1512,7 +1610,7 @@ end
 genv.LoopXCode_LassoTooWeak = function(info) return lassoTooWeak(info) end
 
 -- Nempelkan karakter ke pet supaya CapturePull tetap bisa menarik walau lasso lemah.
-local function stickToPet(rootPart, targetInfo)
+function stickToPet(rootPart, targetInfo)
     if not (rootPart and targetInfo) then return end
     local live = wildRoot(targetInfo.model)
     if not live then return end
@@ -1528,7 +1626,7 @@ local function stickToPet(rootPart, targetInfo)
     end
 end
 
-local function safeGateOpen()
+function safeGateOpen()
     local barrier = Workspace:FindFirstChild("ActiveCooldownBarrier")
     local function partClosed(p)
         if not p or not p:IsA("BasePart") then return false end
@@ -1548,7 +1646,7 @@ local function safeGateOpen()
 end
 genv.LoopXCode_SafeGateOpen = safeGateOpen
 
-local function captureAllowed()
+function captureAllowed()
     if StealCfg.Enabled ~= true and ManualSteal.Active ~= true then return false end
     local open = safeGateOpen()
     if not open then
@@ -1561,10 +1659,10 @@ end
 genv.LoopXCode_CaptureAllowed = captureAllowed
 
 -- Forward declarations: reel butuh state carry + safe zone tanpa dependency loop.
-local isCarrying = function() return false end
-local escapeToSafeZone = function() return false end
+isCarrying = function() return false end
+escapeToSafeZone = function() return false end
 
-local function reelCapture(session, targetInfo, difficulty)
+function reelCapture(session, targetInfo, difficulty)
     local char = LocalPlayer.Character
     local rootPart = char and char:FindFirstChild("HumanoidRootPart")
     local started = os.clock()
@@ -1645,20 +1743,20 @@ end
 -- Pulangnya JALAN pakai MoveTo, bukan teleport: server harus nerima posisi
 -- character + carried pet sebelum SecureCatch diproses. Teleport client bikin
 -- server lihat char masih di map -> carry dibuang tanpa masuk bag.
-local SAFE_FRONT = Vector3.new(4, 0, -10)
-local SAFE_PULL = Vector3.new(4, 0, 10)
-local function inSafeZone(pos)
+SAFE_FRONT = Vector3.new(4, 0, -10)
+SAFE_PULL = Vector3.new(4, 0, 10)
+function inSafeZone(pos)
     return pos.Z >= 0 and math.abs(pos.X) < 200
 end
 
 -- Satu carry cuma boleh dihitung sekali. Game sendiri fire SecureCatch dari
 -- SafeZoneFX begitu Carrying ada dan char masuk zone; hub nggak nembak remote
 -- manual (doble fire bikin carry dianggap invalid).
-local lastSecuredCarry = nil
+lastSecuredCarry = nil
 -- Carrying yang nyangkut setelah catch gagal/kena guard bukan carry asli.
 -- Dipakai supaya stealStep tidak mengira itu hasil tangkapan dan pulang.
 genv.LoopXCode_LastFailedCarryAt = 0
-local function carryToken()
+function carryToken()
     local name = tostring(LocalPlayer:GetAttribute("Carrying") or "")
     if name == "" then return nil end
     return name .. "|" .. tostring(LocalPlayer:GetAttribute("CaptureTarget") or "")
@@ -1666,7 +1764,7 @@ end
 
 -- Diam di safe zone sampai server menghapus Carrying. Nggak ada pin pet,
 -- nggak ada CFrame step: server yang pegang posisi carried pet.
-local function secureCarry(rootPart)
+function secureCarry(rootPart)
     local token = carryToken()
     if not token then return false end
     if token == lastSecuredCarry then return false end
@@ -1683,8 +1781,8 @@ local function secureCarry(rootPart)
     return false
 end
 
-local escapeRunning = false
-local function doEscapeToSafeZone()
+escapeRunning = false
+function doEscapeToSafeZone()
     local char = LocalPlayer.Character
     local rootPart = char and char:FindFirstChild("HumanoidRootPart")
     if not rootPart then return false end
@@ -1766,7 +1864,7 @@ end
 -- Pindah ke zone berikutnya untuk memicu streaming WildPets. Sekali per siklus,
 -- jadi nggak nge-freeze. JALAN pakai MoveTo seperti stageToZone: CFrame step
 -- bikin server narik char balik dan kelihatan seperti pulang safe zone.
-local function roamToNextZone(rootPart)
+function roamToNextZone(rootPart)
     if not rootPart then return end
     local dest
     if StealCfg.Zone ~= "Any" then
@@ -1799,7 +1897,7 @@ local function roamToNextZone(rootPart)
 end
 genv.LoopXCode_RoamZone = roamToNextZone
 
-local function bagCount()
+function bagCount()
     -- Baca atribut player (GRATIS), jangan InvokeServer "list" tiap siklus (bikin ngeframe).
     local n = LocalPlayer:GetAttribute("BagPets")
     if type(n) == "number" then return math.floor(n) end
@@ -1809,7 +1907,7 @@ local function bagCount()
 end
 
 -- Satu percobaan capture. Return true kalau pet benar-benar ada di tangan.
-local function tryCaptureOnce(rootPart, target)
+function tryCaptureOnce(rootPart, target)
     setStatus("on system", target and target.name or "any detect")
     bumpStealStat("Total")
     refreshStealStats()
@@ -1910,8 +2008,8 @@ end
 -- Gagal = lanjut cari target lain (nggak balik safe, nggak nunggu lama).
 -- Sukses = pet masih di tangan, lanjut cari lagi sampai bag full / di-off.
 -- Safe zone HANYA dipakai kalau ada carry sisa dari sesi sebelumnya.
-local consecCatchFails = 0
-local function catchFailed(rootPart, target, reason)
+consecCatchFails = 0
+function catchFailed(rootPart, target, reason)
     consecCatchFails = consecCatchFails + 1
     genv.LoopXCode_LastCatchFailAt = os.clock()
     genv.LoopXCode_LastCatchFailReason = reason or "unknown"
@@ -1936,7 +2034,7 @@ local function catchFailed(rootPart, target, reason)
     task.wait(isFastReel() and 0.08 or 0.12)
 end
 
-local function stealStep()
+function stealStep()
     if not captureAllowed() then
         setStatus("on system", "waiting gate open")
         task.wait(0.25)
@@ -2008,7 +2106,7 @@ local function stealStep()
     return false
 end
 
-local function stealLoop()
+function stealLoop()
     -- Satu pemilik global. Instance lama yang masih nyoba start loop kalah.
     if genv.LoopXCode_StealOwner == STEAL_OWNER then return end
     genv.LoopXCode_StealOwner = STEAL_OWNER
@@ -2052,7 +2150,7 @@ end
 
 -- Manual STEAL dari Finder: cari wild pet berdasarkan nama (abaikan filter
 -- Auto Steal), cek lasso tetap dilaporkan, lalu Tetap jalan ke pet itu.
-local function findWildPetByName(name, rootPart, zoneOverride)
+function findWildPetByName(name, rootPart, zoneOverride)
     local wanted = normalizeText(name)
     local best, bestDist = nil, math.huge
     for _, model in ipairs(WildFolder:GetChildren()) do
@@ -2069,7 +2167,7 @@ local function findWildPetByName(name, rootPart, zoneOverride)
     return best
 end
 
-local function startManualSteal(petName, zoneOverride)
+function startManualSteal(petName, zoneOverride)
     if ManualSteal.Active then return false end
     petName = tostring(petName or "")
     if petName == "" then return false end
@@ -2125,14 +2223,14 @@ genv.LoopXCode_FindWildPetByName = findWildPetByName
 -- applyAutoSteal dipindah ke bawah (butuh dismountPet/equipBestSpeed)
 genv.LoopXCode_ApplyAutoSteal = function() end
 
-local R_MOUNT = RemoteFolder:FindFirstChild("Mount")
+R_MOUNT = RemoteFolder:FindFirstChild("Mount")
 
 -- Saat Auto Steal menyala, kecepatan mount perlu lebih tinggi dari guardian
 -- fastest (Shadow Realm 260) setelah catch-up 1.3x (~338). Carry slow ~0.85,
 -- jadi target mount-nya ~1.7x natural supaya tetap menang walau bawa pet.
-local MOUNT_CATCH_MULT = 1.7
-local MOUNT_CATCH_CAP = 480
-local function mountedSpeedTarget()
+MOUNT_CATCH_MULT = 1.7
+MOUNT_CATCH_CAP = 480
+function mountedSpeedTarget()
     local FarmCfg = genv.LoopXCode_FarmCfg
     local natural = tonumber(genv.LoopXCode_BestMountSpeed) or 0
     if natural <= 0 then return 0 end
@@ -2151,7 +2249,7 @@ genv.LoopXCode_MountCatchMultiplier = MOUNT_CATCH_MULT
 --   2) Mount(id, true) -> hewan BENERAN dipakai (Mount / MountId keisi)
 -- Cek pakai MountId (bukan MountPet) karena MountPet bisa keisi tapi hewan
 -- tetap nggak dipakai kalau remote Mount nggak dipanggil.
-local function equipBestSpeed()
+function equipBestSpeed()
     -- Server kadang balasin list kosong right setelah mount/dismount. Coba lagi
     -- sampai ada isinya, kalau nggak bakal salah pilih / nggak nge-equip.
     local list
@@ -2224,7 +2322,7 @@ genv.LoopXCode_EquipBestSpeed = equipBestSpeed
 
 -- Watchdog kecepatan pet: selama Auto Steal menyala, WalkSpeed HARUS mengikuti
 -- MountConfig.PetSpeed, bukan SpeedBoost/StealCfg.WalkSpeed (60) untuk jalan.
-local function ensureMountedSpeed()
+function ensureMountedSpeed()
     if not mountedNow() then return false end
     local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
     local target = mountedSpeedTarget()
@@ -2240,7 +2338,7 @@ end
 genv.LoopXCode_EnsureMountedSpeed = ensureMountedSpeed
 
 -- Turun dari pet: samakan tombol Ride game saat hewan sedang dipakai.
-local function dismountPet()
+function dismountPet()
     if R_MOUNT then
         pcall(function() R_MOUNT:InvokeServer("", true) end)
     end
@@ -2250,7 +2348,7 @@ genv.LoopXCode_DismountPet = dismountPet
 -- Auto Equip Best Pen: tombol "EquipBest" di PetPanel game (bukan
 -- EquipBestMount yang cuma mengendarai pet). Ini yang mengisi 14 slot pen
 -- dengan pet terbaik dari bag, persis seperti tombol "Equip Best".
-local function equipBestPen()
+function equipBestPen()
     local remote = R_STEAL and R_STEAL.PenPetAction
     if not remote then return false end
     local ok, res = pcall(function() return remote:InvokeServer("equipbest") end)
@@ -2315,12 +2413,12 @@ end)
 -- AUTO FARM EVENT — turkey event, multi map, lasso AMAN saja
 -- =====================================================================
 do
-local FarmCfg = genv.LoopXCode_FarmCfg
-local FARM_OWNER = tostring(os.clock()) .. ":" .. tostring(math.random(1, 1000000000))
-local R_TURKEY_DEPOSIT = RemoteFolder:FindFirstChild("TurkeyDeposit")
+FarmCfg = genv.LoopXCode_FarmCfg
+FARM_OWNER = tostring(os.clock()) .. ":" .. tostring(math.random(1, 1000000000))
+R_TURKEY_DEPOSIT = RemoteFolder:FindFirstChild("TurkeyDeposit")
     or RemoteFolder:FindFirstChild("TurkeyDeposit", 5)
 
-local function normalizeFarmMaps(v)
+function normalizeFarmMaps(v)
     local list = {}
     local function add(x)
         x = tostring(x or "")
@@ -2379,7 +2477,7 @@ local function normalizeFarmMaps(v)
 end
 genv.LoopXCode_NormalizeFarmMaps = normalizeFarmMaps
 
-local function farmMapAllowed(zone)
+function farmMapAllowed(zone)
     if #FarmCfg.Maps == 0 then return true end
     for _, m in ipairs(FarmCfg.Maps) do
         if m == "Any" or m == "All" or m == "All Map" or m == zone then return true end
@@ -2388,7 +2486,7 @@ local function farmMapAllowed(zone)
 end
 genv.LoopXCode_FarmMapAllowed = farmMapAllowed
 
-local function isFarmTurkey(name)
+function isFarmTurkey(name)
     if type(name) ~= "string" or name == "" then return false end
     if THC and type(THC.TURKEYS) == "table" and THC.TURKEYS[name] then return true end
     local ok, event = pcall(function() return PC.IsEventPet(name) end)
@@ -2399,19 +2497,19 @@ local function isFarmTurkey(name)
 end
 genv.LoopXCode_IsFarmTurkey = isFarmTurkey
 
-local function farmHuntFolder()
+function farmHuntFolder()
     local petsGame = workspace:FindFirstChild("PetsGame")
     return petsGame and petsGame:FindFirstChild("TurkeyHunt") or nil
 end
-local function farmRoundActive()
+function farmRoundActive()
     local folder = farmHuntFolder()
     return folder ~= nil and folder:GetAttribute("RoundActive") == true
 end
-local function farmPoints()
+function farmPoints()
     local folder = farmHuntFolder()
     return tonumber(folder and folder:GetAttribute("FeastPoints")) or 0
 end
-local function farmLevel()
+function farmLevel()
     local folder = farmHuntFolder()
     return tonumber(folder and folder:GetAttribute("FeastLevel")) or 0
 end
@@ -2419,24 +2517,24 @@ genv.LoopXCode_FarmRoundActive = farmRoundActive
 genv.LoopXCode_FarmPoints = farmPoints
 genv.LoopXCode_FarmLevel = farmLevel
 
-local function farmCoins()
+function farmCoins()
     local lp = game:GetService("Players").LocalPlayer
     return tonumber(lp:GetAttribute("TurkeyCoins")) or 0
 end
 genv.LoopXCode_FarmCoins = farmCoins
 
-local function farmPointsLive()
+function farmPointsLive()
     local pg = workspace:FindFirstChild("PetsGame")
     local th = pg and pg:FindFirstChild("TurkeyHunt")
     return tonumber(th and th:GetAttribute("FeastPoints")) or 0
 end
-local function farmLevelLive()
+function farmLevelLive()
     local pg = workspace:FindFirstChild("PetsGame")
     local th = pg and pg:FindFirstChild("TurkeyHunt")
     return tonumber(th and th:GetAttribute("FeastLevel")) or 0
 end
 
-local function refreshFarmCoinUI()
+function refreshFarmCoinUI()
     if typeof(genv.LoopXCode_FarmCoinLabel) ~= "Instance" then return end
     local label = genv.LoopXCode_FarmCoinLabel
     label.Text = string.format("Koin Turkey: %d | Feast: %d | Level: %d",
@@ -2444,7 +2542,7 @@ local function refreshFarmCoinUI()
 end
 genv.LoopXCode_RefreshFarmCoinUI = refreshFarmCoinUI
 
-local function updateFarmCoinText()
+function updateFarmCoinText()
     local current = farmCoins()
     FarmCfg.LastCoins = current
     local gained = math.max(0, current - (tonumber(FarmCfg.CoinStart) or current))
@@ -2458,7 +2556,7 @@ local function updateFarmCoinText()
 end
 genv.LoopXCode_UpdateFarmCoins = updateFarmCoinText
 
-local function holdingFarmTurkeys()
+function holdingFarmTurkeys()
     local char = LocalPlayer.Character
     if not char then return 0 end
     local count = 0
@@ -2475,7 +2573,7 @@ local function holdingFarmTurkeys()
 end
 genv.LoopXCode_HoldingFarmTurkeys = holdingFarmTurkeys
 
-local function setFarmText(text)
+function setFarmText(text)
     FarmCfg.LastData = tostring(text or FarmCfg.LastData or "Event Data")
     pcall(function()
         if type(genv.LoopXCode_FarmSetDesc) == "function" then
@@ -2484,7 +2582,7 @@ local function setFarmText(text)
     end)
 end
 
-local function scanFarmTarget(rootPart)
+function scanFarmTarget(rootPart)
     local entries, byMap = {}, {}
     for _, model in ipairs(WildFolder:GetChildren()) do
         if isUncaptured(model:GetAttribute("CapturedBy"))
@@ -2529,7 +2627,7 @@ local function scanFarmTarget(rootPart)
 end
 genv.LoopXCode_FarmScan = scanFarmTarget
 
-local function farmRoam(rootPart)
+function farmRoam(rootPart)
     if not rootPart then return end
     local maps = FarmCfg.Maps
     if #maps == 0 or maps[1] == "Any" then
@@ -2549,7 +2647,7 @@ local function farmRoam(rootPart)
         math.clamp(len / 60 + 30, 20, 240), configuredWalkSpeed(120))
 end
 
-local function farmDeposit()
+function farmDeposit()
     local char = LocalPlayer.Character
     local rootPart = char and char:FindFirstChild("HumanoidRootPart")
     if not rootPart then return false, "no character" end
@@ -2612,7 +2710,7 @@ local function farmDeposit()
 end
 genv.LoopXCode_FarmDeposit = farmDeposit
 
-local function farmLoop()
+function farmLoop()
     if genv.LoopXCode_FarmOwner == FARM_OWNER then return end
     genv.LoopXCode_FarmOwner = FARM_OWNER
     task.spawn(function()
@@ -2656,8 +2754,8 @@ local function farmLoop()
     end)
 end
 
-local farmAntiHitPrev = nil
-local function applyAutoFarm(v)
+farmAntiHitPrev = nil
+function applyAutoFarm(v)
     v = (v == true)
     if v then
         if StealCfg.Enabled then
@@ -2706,8 +2804,8 @@ end
 genv.LoopXCode_ApplyAutoFarm = applyAutoFarm
 end
 
-local autoStealAntiHitPrev = nil
-local function applyAutoSteal(v)
+autoStealAntiHitPrev = nil
+function applyAutoSteal(v)
     local FarmCfg = genv.LoopXCode_FarmCfg
     StealCfg.Enabled = (v == true)
     if StealCfg.Enabled and FarmCfg.Enabled then
@@ -2754,17 +2852,17 @@ genv.LoopXCode_ApplyAutoSteal = applyAutoSteal
 -- =====================================================================
 -- 2. SKIP TUTORIAL
 -- =====================================================================
-local TutorialRemote = RemoteFolder:WaitForChild("Tutorial")
-local TutorialSteps = require(ModuleFolder:WaitForChild("TutorialSteps"))
+TutorialRemote = findRemote("Tutorial", { "SkipTutorial" })
+TutorialSteps = { List = {} }
 
-local function serverAccepted(value)
+function serverAccepted(value)
     if type(value) ~= "table" then return value == true end
     if value.ok ~= nil then return value.ok == true end
     if value.success ~= nil then return value.success == true end
     return true
 end
 
-local SkipTutorial = {}
+SkipTutorial = {}
 function SkipTutorial.Run()
     local step = LocalPlayer:GetAttribute("TutorialStep") or 0
     local id = "DONE"
@@ -2783,8 +2881,8 @@ genv.LoopXCode_SkipTutorial = SkipTutorial
 -- =====================================================================
 -- 3. ESP
 -- =====================================================================
-local Camera = Workspace.CurrentCamera
-local ESPConfig = {
+Camera = Workspace.CurrentCamera
+ESPConfig = {
     Enabled = defaultToggle(true),
     MaxDistance = 1500,
     FixedSize = true,
@@ -2813,7 +2911,7 @@ local ESPConfig = {
 }
 genv.LoopXCode_ESPConfig = ESPConfig
 
-local function colorFromInput(value, fallback: Color3): Color3
+function colorFromInput(value, fallback: Color3): Color3
     local s = tostring(value or "")
     local hex = s:match("^%s*#?(%x%x%x%x%x%x)%s*$")
     if hex then
@@ -2830,7 +2928,7 @@ local function colorFromInput(value, fallback: Color3): Color3
 end
 genv.LoopXCode_ColorFromInput = colorFromInput
 
-local function setEspStyle(category, key, value)
+function setEspStyle(category, key, value)
     local targets = (category == "Any") and { "Player", "Pet", "Guard" } or { category }
     for _, cat in ipairs(targets) do
         local style = ESPConfig.Styles[cat]
@@ -2839,7 +2937,7 @@ local function setEspStyle(category, key, value)
 end
 genv.LoopXCode_SetEspStyle = setEspStyle
 
-local function addEspStyleInputs(section, category, label)
+function addEspStyleInputs(section, category, label)
     section:Input({
         Title = label .. " ESP Size",
         Value = tostring(ESPConfig.Styles[category].Size),
@@ -2882,14 +2980,14 @@ local function addEspStyleInputs(section, category, label)
     })
 end
 
-local BillboardHolder = Instance.new("Folder")
+BillboardHolder = Instance.new("Folder")
 BillboardHolder.Name = "LoopXCode_ESP_Holder"
 BillboardHolder.Parent = ParentGui
 
-local ESPCache = {}
-local TrackedEntities = {}
+ESPCache = {}
+TrackedEntities = {}
 
-local function GetAnchorPart(model)
+function GetAnchorPart(model)
     if not model or not model.Parent then return nil end
     if model:IsA("BasePart") then return model end
     return model:FindFirstChild("RootPart")
@@ -2899,7 +2997,7 @@ local function GetAnchorPart(model)
         or model:FindFirstChildWhichIsA("BasePart", true)
 end
 
-local function ClassifyEntity(model)
+function ClassifyEntity(model)
     if not model or not model:IsA("Model") then return nil end
     if Players:GetPlayerFromCharacter(model) then return "Player" end
     if model:GetAttribute("Guardian") == true or model:GetAttribute("Boss") then return "Guard" end
@@ -2941,7 +3039,7 @@ task.spawn(function()
     end
 end)
 
-local function EnsureBillboard(model, category)
+function EnsureBillboard(model, category)
     local anchor = GetAnchorPart(model)
     if not anchor then return nil end
 
@@ -2987,7 +3085,7 @@ local function EnsureBillboard(model, category)
     return entry
 end
 
-local function PruneESPCache()
+function PruneESPCache()
     for model, entry in pairs(ESPCache) do
         local validModel = model and model.Parent ~= nil
         local validAdornee = entry.Gui and entry.Gui.Adornee and entry.Gui.Adornee.Parent ~= nil
@@ -2998,7 +3096,7 @@ local function PruneESPCache()
     end
 end
 
-local function ApplyTextSize(entry, sizePx)
+function ApplyTextSize(entry, sizePx)
     if ESPConfig.FixedSize then
         entry.Gui.Size = UDim2.new(0, 340, 0, sizePx + 12)
         entry.Label.TextScaled = false
@@ -3009,7 +3107,7 @@ local function ApplyTextSize(entry, sizePx)
     end
 end
 
-local function applyEspStyle(entry, category)
+function applyEspStyle(entry, category)
     local style = ESPConfig.Styles[category] or ESPConfig.Styles.Any
     local size = math.max(1, math.floor(tonumber(style.Size) or 13))
     local sh = shadowAmount(style.Shadow, 50)
@@ -3036,8 +3134,8 @@ end
 
 -- Style cuma dipakai ulang kalau nilai menu-nya berubah. Ini yang bikin
 -- RenderStepped nggak nulis FontFace/Color3/UDim2 tiap frame buat tiap ESP.
-local StyleSigCache = {}
-local function espStyleSignature(category)
+StyleSigCache = {}
+function espStyleSignature(category)
     local style = ESPConfig.Styles[category] or ESPConfig.Styles.Any
     local sig = table.concat({
         tostring(style.Size), tostring(style.Shadow), tostring(style.ShadowOffset),
@@ -3048,14 +3146,14 @@ local function espStyleSignature(category)
     return sig
 end
 
-local function setEntryText(entry, text)
+function setEntryText(entry, text)
     if entry.LastText == text then return end
     entry.LastText = text
     entry.Label.Text = text
     if entry.Shadow then entry.Shadow.Text = text end
 end
 
-local function refreshEntryStyle(entry, category)
+function refreshEntryStyle(entry, category)
     local sig = espStyleSignature(category)
     if entry.StyleSig ~= sig then
         applyEspStyle(entry, category)
@@ -3064,7 +3162,7 @@ local function refreshEntryStyle(entry, category)
     end
 end
 
-local function joinInfo(parts)
+function joinInfo(parts)
     local out = {}
     for _, value in ipairs(parts) do
         if value ~= nil and tostring(value) ~= "" then
@@ -3074,7 +3172,7 @@ local function joinInfo(parts)
     return table.concat(out, " • ")
 end
 
-local function EntityText(model, category, dist)
+function EntityText(model, category, dist)
     if category == "Player" then
         local plr = Players:GetPlayerFromCharacter(model)
         local name = plr and ((plr.DisplayName ~= plr.Name)
@@ -3103,7 +3201,7 @@ local function EntityText(model, category, dist)
 end
 
 local RenderConn
-local lastEspUpdate = 0
+lastEspUpdate = 0
 RenderConn = RunService.RenderStepped:Connect(function()
     if not BillboardHolder.Parent then
         RenderConn:Disconnect()
@@ -3164,7 +3262,7 @@ RenderConn = RunService.RenderStepped:Connect(function()
     end
 end)
 
-local function stopESP()
+function stopESP()
     if RenderConn then
         pcall(function() RenderConn:Disconnect() end)
         RenderConn = nil
@@ -3183,7 +3281,7 @@ OnCleanup(stopESP)
 -- =====================================================================
 -- Scope terpisah supaya ratusan lokal di engine ini tidak memakan register
 -- chunk utama. State penting diekspor lewat genv untuk dipakai registry/UI.
-local function buildHarden()
+function buildHarden()
 genv.LoopXCode_HardenCfg = {
     SaveHistory = true, SaveUI = true, SaveMenu = true,
     AutoClaimIndex = defaultToggle(true), AutoUpgradeTraining = false, AutoUpgradeTreadmill = false, AutoTreadmill = false,
@@ -3195,15 +3293,15 @@ genv.LoopXCode_HardenCfg = {
 if genv.LoopXCode_HardenCfg.AntiAFK == nil then genv.LoopXCode_HardenCfg.AntiAFK = true end
 -- config exported above; no local alias needed
 genv.LoopXCode_HardenEpoch = (tonumber(genv.LoopXCode_HardenEpoch) or 0) + 1
-local HARDEN_EPOCH = genv.LoopXCode_HardenEpoch
+HARDEN_EPOCH = genv.LoopXCode_HardenEpoch
 
 -- Anti AFK: game mengirim Analytics("Idle", ...) lewat LocalPlayer.Idled.
 -- VirtualUser saja tidak cukup karena reporter game ikut jalan di event yang
 -- sama. Saat aktif, reporter Idled milik game diputus, lalu engine tetap dijaga
 -- pakai VirtualUser. Saat dimatikan, reporter game dipasang kembali.
-local okVU, VirtualUser = pcall(function() return game:GetService("VirtualUser") end)
+okVU, VirtualUser = pcall(function() return game:GetService("VirtualUser") end)
 if not okVU then VirtualUser = nil end
-local AFK = genv.LoopXCode_AFKState
+AFK = genv.LoopXCode_AFKState
 if type(AFK) ~= "table" then
     AFK = {
         owner = nil, enabled = false, idleConn = nil, blocked = false,
@@ -3214,7 +3312,7 @@ end
 AFK.restoreInputs = AFK.restoreInputs or {}
 
 
-local function analyticsIdleConnection(conn)
+function analyticsIdleConnection(conn)
     local fn = type(conn.Function) == "function" and conn.Function or nil
     if not fn then return false end
     local src = ""
@@ -3231,7 +3329,7 @@ local function analyticsIdleConnection(conn)
     return string.find(src, "AnalyticsClient", 1, true) ~= nil
 end
 
-local function pokeEngineActive()
+function pokeEngineActive()
     if not VirtualUser then return end
     pcall(function()
         pcall(function() VirtualUser:CaptureController() end)
@@ -3246,7 +3344,7 @@ local function pokeEngineActive()
     end)
 end
 
-local function disconnectRestoreReporter()
+function disconnectRestoreReporter()
     if AFK.restoreIdle then
         pcall(function() AFK.restoreIdle:Disconnect() end)
         AFK.restoreIdle = nil
@@ -3257,7 +3355,7 @@ local function disconnectRestoreReporter()
     end
 end
 
-local function blockGameIdleReporter()
+function blockGameIdleReporter()
     local removed = 0
     pcall(function()
         for _, conn in ipairs(getconnections(LocalPlayer.Idled)) do
@@ -3271,7 +3369,7 @@ local function blockGameIdleReporter()
     return removed
 end
 
-local function restoreGameIdleReporter()
+function restoreGameIdleReporter()
     local gameReporter = false
     pcall(function()
         for _, conn in ipairs(getconnections(LocalPlayer.Idled)) do
@@ -3309,7 +3407,7 @@ end
 
 -- Anti Pause helpers dipanggil lewat genv (didefinisikan di luar buildHarden).
 
-local function setAntiAFK(enabled)
+function setAntiAFK(enabled)
     enabled = enabled == true
     -- Reload/execute baru mengambil alih watcher lama tanpa mengembalikan
     -- reporter game di tengah jalan.
@@ -3373,7 +3471,7 @@ OnCleanup(function()
 end)
 setAntiAFK(genv.LoopXCode_HardenCfg.AntiAFK)
 
-local HardenHistory = {}
+HardenHistory = {}
 genv.LoopXCode_HardenAlive = function()
     return not STATE or type(STATE.alive) ~= "function" or STATE.alive()
 end
@@ -3400,7 +3498,7 @@ genv.LoopXCode_AntiHitState = {
 }
 genv.LoopXCode_AntiHitActive = false
 
-local function cacheGuardianVisual(model)
+function cacheGuardianVisual(model)
     local state = genv.LoopXCode_AntiHitState
     if state.guardianParts[model] then return end
     local parts = {}
@@ -3426,7 +3524,7 @@ local function cacheGuardianVisual(model)
     state.guardianParts[model] = parts
 end
 
-local function freezeGuardianVisual(model)
+function freezeGuardianVisual(model)
     if not model or not model.Parent then return end
     cacheGuardianVisual(model)
     local state = genv.LoopXCode_AntiHitState
@@ -3449,7 +3547,7 @@ local function freezeGuardianVisual(model)
     end)
 end
 
-local function releaseGuardianVisual()
+function releaseGuardianVisual()
     local state = genv.LoopXCode_AntiHitState
     pcall(function()
         for part, anchored in pairs(state.guardianAnchors) do
@@ -3473,7 +3571,7 @@ genv.LoopXCode_ReleaseGuardians = releaseGuardianVisual
 -- Visual "sleep body" guardian disimpan game di Workspace.Camera.BossSleepBodies
 -- (copy model, nggak kena CollectionService Guardian). Ini yang masih kelihatan
 -- walau guardian aslinya sudah transparan. Sembunyikan juga, restore saat OFF.
-local function hideBossSleepBodies()
+function hideBossSleepBodies()
     local cameraFolder = workspace:FindFirstChild("Camera")
     local folder = cameraFolder and cameraFolder:FindFirstChild("BossSleepBodies")
     if not folder then return end
@@ -3538,7 +3636,7 @@ end
 -- Humanoid. Physics sengaja tidak diblokir: state itu dipakai engine untuk
 -- simulasi jalan, kalau ditahan char jadi macet. Aman untuk live-reload karena
 -- genv flag dipakai.
-local function installAntiHitStateHook(hum)
+function installAntiHitStateHook(hum)
     local state = genv.LoopXCode_AntiHitState
     if not hum or state.changeStateInstalled then return end
     local original = hum.ChangeState
@@ -3556,7 +3654,7 @@ local function installAntiHitStateHook(hum)
     if ok and hooked then state.changeStateInstalled = true end
 end
 
-local function suppressGuardianHit()
+function suppressGuardianHit()
     local state = genv.LoopXCode_AntiHitState
     if state.hitConnections then return end
     local remote = RemoteFolder and RemoteFolder:FindFirstChild("GuardianHit")
@@ -3574,7 +3672,7 @@ local function suppressGuardianHit()
     state.hitConnections = saved
 end
 
-local function restoreGuardianHit()
+function restoreGuardianHit()
     local state = genv.LoopXCode_AntiHitState
     local saved = state.hitConnections
     if not saved then return end
@@ -3656,14 +3754,14 @@ OnCleanup(function()
     end
 end)
 
-local R_INDEX = RemoteFolder:FindFirstChild("IndexAction")
-local R_FREE = RemoteFolder:FindFirstChild("FreeReward")
-local R_OFFLINE = RemoteFolder:FindFirstChild("OfflineEarnings")
-local R_TRAIN = RemoteFolder:FindFirstChild("TrainTap")
-local R_UP_DUMMY = RemoteFolder:FindFirstChild("UpgradeDummy")
-local R_UP_PEN = RemoteFolder:FindFirstChild("UpgradePen")
+R_INDEX = RemoteFolder:FindFirstChild("IndexAction")
+R_FREE = RemoteFolder:FindFirstChild("FreeReward")
+R_OFFLINE = RemoteFolder:FindFirstChild("OfflineEarnings")
+R_TRAIN = RemoteFolder:FindFirstChild("TrainTap")
+R_UP_DUMMY = RemoteFolder:FindFirstChild("UpgradeDummy")
+R_UP_PEN = RemoteFolder:FindFirstChild("UpgradePen")
 
-local function hInvoke(remote, ...)
+function hInvoke(remote, ...)
     if not remote or not remote:IsA("RemoteFunction") then return nil end
     local args = table.pack(...)
     local ok, res = pcall(function()
@@ -3673,7 +3771,7 @@ local function hInvoke(remote, ...)
     return nil
 end
 
-local function hFire(remote, ...)
+function hFire(remote, ...)
     if not remote or not remote:IsA("RemoteEvent") then return end
     local args = table.pack(...)
     pcall(function()
@@ -3769,7 +3867,7 @@ end
 -- hub tahu kalau UI Index tersedia, lalu jalur yang dipakai tombol itu
 -- (IndexAction("claimall")) yang dipanggil langsung. Tidak pakai firesignal /
 -- Connection:Fire karena di executor ini keduanya no-op.
-local function findIndexClaimAllButton()
+function findIndexClaimAllButton()
     local pg = LocalPlayer:FindFirstChild("PlayerGui")
     if not pg then return nil end
 
@@ -3795,9 +3893,9 @@ local function findIndexClaimAllButton()
     return nil
 end
 
-local lastIndexClaim = 0
-local lastMiniClaim = 0
-local HardenClaimIndex = function()
+lastIndexClaim = 0
+lastMiniClaim = 0
+HardenClaimIndex = function()
     if not genv.LoopXCode_HardenCfg.AutoClaimIndex then return end
     local now = os.clock()
 
@@ -3843,7 +3941,7 @@ end
 -- Auto Treadmill: teleport ke TrainPad dulu (server baru set Training=true
 -- kalau character benar-benar di pad), lalu tekan TAP! memakai jalur persis
 -- seperti tombol aslinya: TrainTap:FireServer(TrainTapId) sekali per gelembung.
-local function getTrainPadDeck()
+function getTrainPadDeck()
     local ok, deck = pcall(function()
         local bases = workspace:FindFirstChild("PetsGame")
             and workspace.PetsGame:FindFirstChild("Bases")
@@ -3869,7 +3967,7 @@ end
 -- 2) workspace.PetsGame.AdminDummy + AdminDummyEnd masih aktif ( event aktif,
 --    tapi TrainAdmin belum diset sampai player masuk ke area dummy ).
 -- Keduanya harus diterima, kalau tidak hub diam padahal eventnya jalan.
-local function adminEventActive()
+function adminEventActive()
     local ok, active = pcall(function()
         if LocalPlayer:GetAttribute("TrainAdmin") == true then return true end
         local pets = workspace:FindFirstChild("PetsGame")
@@ -3893,7 +3991,7 @@ genv.LoopXCode_AdminEventActive = adminEventActive
 -- Admin Event punya treadmill sendiri: workspace.PetsGame.AdminDummy (model
 -- dengan atribut Center/Radius), BUKAN TrainingStation.TrainPad di base.
 -- Pad biasa dipakai hanya oleh Auto Treadmill normal.
-local function getAdminEventDeck()
+function getAdminEventDeck()
     local ok, target = pcall(function()
         local pets = workspace:FindFirstChild("PetsGame")
         local admin = pets and pets:FindFirstChild("AdminDummy")
@@ -3911,7 +4009,7 @@ local function getAdminEventDeck()
     return ok and target or nil
 end
 
-local function teleportToTreadmill()
+function teleportToTreadmill()
     local cfg = genv.LoopXCode_HardenCfg
     if not cfg.AutoTreadmill and not cfg.AdminEventTreadmill then return false end
     local char = LocalPlayer.Character
@@ -3936,7 +4034,7 @@ local function teleportToTreadmill()
     return true
 end
 
-local function getTapButton()
+function getTapButton()
     local ok, btn = pcall(function()
         local pg = LocalPlayer:FindFirstChild("PlayerGui")
         local tt = pg and pg:FindFirstChild("TrainTap")
@@ -3950,7 +4048,7 @@ end
 -- daddy: handler-nya menyembunyikan gelembung (biar nggak jadi MISS) dan
 -- mengirim TrainTap:FireServer(id) + efek combo. Connection:Fire bekerja di
 -- executor ini (sudah diuji: Visible langsung false setelah fire).
-local function pressTapButton()
+function pressTapButton()
     local btn = getTapButton()
     if not btn then return false end
     local ok, vis = pcall(function() return btn.Visible end)
@@ -3969,14 +4067,14 @@ end
 -- Admin Event treadmill: game menandai event lewat TrainAdmin / AdminDummy,
 -- lalu memunculkan tombol TrainTap.Root.Button (label "TAP!") tiap 3-5 detik.
 -- Deteksi ini memakai atribut yang sama dengan game, bukan menebak berdasarkan UI.
-local adminTapLastId = nil
-local adminTapSeenId = nil
-local adminTapSeenAt = 0
-local adminTapConn = nil
-local adminTapCount = 0
-local adminPadTryAt = 0
-local adminEventPrevActive = false
-local ADMIN_TAP_WINDOW = 2.2
+adminTapLastId = nil
+adminTapSeenId = nil
+adminTapSeenAt = 0
+adminTapConn = nil
+adminTapCount = 0
+adminPadTryAt = 0
+adminEventPrevActive = false
+ADMIN_TAP_WINDOW = 2.2
 pcall(function()
     local TC = ModuleFolder:FindFirstChild("TrainingConfig")
     if TC then
@@ -3985,7 +4083,7 @@ pcall(function()
     end
 end)
 
-local function adminTreadmillActive()
+function adminTreadmillActive()
     local ok, active = pcall(function()
         return adminEventActive() and LocalPlayer:GetAttribute("Training") == true
     end)
@@ -3993,7 +4091,7 @@ local function adminTreadmillActive()
 end
 genv.LoopXCode_AdminTreadmillActive = adminTreadmillActive
 
-local function stopAdminEventTapListener()
+function stopAdminEventTapListener()
     if adminTapConn then
         pcall(function() adminTapConn:Disconnect() end)
         adminTapConn = nil
@@ -4003,7 +4101,7 @@ local function stopAdminEventTapListener()
     adminEventPrevActive = false
 end
 
-local function sendToAdminPad(reason)
+function sendToAdminPad(reason)
     local t = tick()
     if t - adminPadTryAt < 1.5 then return end
     adminPadTryAt = t
@@ -4015,7 +4113,7 @@ local function sendToAdminPad(reason)
     setStatus(reason, "tap")
 end
 
-local function startAdminEventTapListener()
+function startAdminEventTapListener()
     stopAdminEventTapListener()
     local listenerEpoch = RUN_EPOCH
     adminTapConn = RunService.Heartbeat:Connect(function()
@@ -4122,21 +4220,21 @@ OnCleanup(function() stopAdminEventTapListener() end)
     end)
 end)()
 
-local lastTapId = nil
-local pendingTapId = nil
-local pendingTapAt = 0
-local lastPadTry = 0
+lastTapId = nil
+pendingTapId = nil
+pendingTapAt = 0
+lastPadTry = 0
 
 -- Klik instan: pantau atribut TrainTapId + Heartbeat supaya gelembung yang
 -- muncul di antara tick polling tetap kena di frame yang sama.
-local tapListenerConn = nil
-local function stopTapListener()
+tapListenerConn = nil
+function stopTapListener()
     if tapListenerConn then
         pcall(function() tapListenerConn:Disconnect() end)
         tapListenerConn = nil
     end
 end
-local function startTapListener()
+function startTapListener()
     stopTapListener()
     tapListenerConn = RunService.Heartbeat:Connect(function()
         if not genv.LoopXCode_HardenAlive() or not genv.LoopXCode_HardenCfg.AutoTreadmill then return end
@@ -4153,7 +4251,7 @@ local function startTapListener()
     end)
 end
 
-local HardenAutoTap = function()
+HardenAutoTap = function()
     if genv.LoopXCode_HardenCfg.AdminEventTreadmill then
         lastTapId, pendingTapId = nil, nil
         return
@@ -4233,15 +4331,15 @@ do
 end
 
 -- ---------- snapshot / restore (hanya LocalPlayer) ----------
-local HardenRestore = {}
-local jumpLevel = 0
+HardenRestore = {}
+jumpLevel = 0
 
-local function currentHumanoid()
+function currentHumanoid()
     local char = LocalPlayer.Character
     return char and char:FindFirstChildOfClass("Humanoid") or nil
 end
 
-local HardenCaptureStats = function()
+HardenCaptureStats = function()
     local char = LocalPlayer.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     local visual = {}
@@ -4262,14 +4360,14 @@ local HardenCaptureStats = function()
     }
 end
 
-local statesDisabled = false
-local HARDEN_STATE_LIST = {
+statesDisabled = false
+HARDEN_STATE_LIST = {
     Enum.HumanoidStateType.FallingDown,
     Enum.HumanoidStateType.Ragdoll,
     Enum.HumanoidStateType.GettingUp,
     Enum.HumanoidStateType.Dead,
 }
-local function setHumanoidStates(enabled)
+function setHumanoidStates(enabled)
     local hum = currentHumanoid()
     if not hum then return end
     pcall(function()
@@ -4283,7 +4381,7 @@ end
 -- Run lama bisa meninggalkan FallingDown/Ragdoll/Dead dalam kondisi mati setelah
 -- reload. Karena flag lokal reset, loop lupa mengembalikannya dan char jadi
 -- macet/nggak bisa respawn. Paksa enable kalau opsi ragdoll/knockdown mati.
-local function ensureHumanoidStatesEnabled()
+function ensureHumanoidStatesEnabled()
     local hum = currentHumanoid()
     if not hum then return end
     pcall(function()
@@ -4296,7 +4394,7 @@ local function ensureHumanoidStatesEnabled()
     end)
 end
 
-local HardenRestoreStats = function(key, stats)
+HardenRestoreStats = function(key, stats)
     if not stats then return end
     local hum = currentHumanoid()
     if hum then
@@ -4493,8 +4591,8 @@ genv.LoopXCode_HardenToggle = function(key, v)
 end
 
 -- ---------- Fly: arah dari kamera, W/A/S/D + Space/Shift ----------
-local flyConn = nil
-local function stopFly()
+flyConn = nil
+function stopFly()
     if not flyConn then return end
     pcall(function() flyConn:Disconnect() end)
     flyConn = nil
@@ -4507,7 +4605,7 @@ local function stopFly()
     end
 end
 
-local function startFly()
+function startFly()
     if flyConn then return end
     -- Kalau masih naik pet, game memaksa state Seated dan WASD nggak sampai ke
     -- fly loop. Turun dulu supaya kontrol kamera/WASD benar-benar dipakai.
@@ -4865,7 +4963,7 @@ end, "Misc")
 -- CONFIG BERNAMA — disimpan di satu attribute ReplicatedStorage.
 -- Nama slot diambil dari input "Config Name" (default: default).
 -- ---------------------------------------------------------------------
-local function readConfigBank()
+function readConfigBank()
     local bank = {}
     pcall(function()
         local raw = ReplicatedStorage:GetAttribute(CONFIG_BANK_ATTR)
@@ -4929,7 +5027,7 @@ genv.LoopXCode_SaveConfig = function(name)
     pcall(genv.LoopXCode_HardenSave)
     return ok
 end
-local function setHandleValue(handle, value)
+function setHandleValue(handle, value)
     setUIValue(handle, value)
 end
 
@@ -5079,7 +5177,7 @@ genv.LoopXCode_LoadConfig = loadNamedConfig
 -- =====================================================================
 -- Fungsi terpisah bukan sekadar `do`: memberi scope lokal baru supaya jumlah
 -- lokal di chunk utama nggak menembus batas register Luau (200).
-local function buildWindUI()
+function buildWindUI()
     local FarmCfg = genv.LoopXCode_FarmCfg
     -- Buang semua ScreenGui WindUI sisa run lama SEBELUM load, supaya
     -- save-state tidak menempel ke ScreenGui mati dan CreateWindow tidak error.
@@ -6709,7 +6807,7 @@ local function buildWindUI()
     end)
     if not okTail then genv.LoopXCode_TailError = tostring(tailErr) end
 end
-local okBW, errBW = xpcall(buildWindUI, debug.traceback)
+okBW, errBW = xpcall(buildWindUI, debug.traceback)
 genv.LoopXCode_BuildWindUI_OK = okBW
 genv.LoopXCode_BuildWindUI_Err = errBW
 if not okBW then warn("[LXC] buildWindUI ERR:", tostring(errBW)) end
